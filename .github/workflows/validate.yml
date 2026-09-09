@@ -1,0 +1,53 @@
+name: 驗證網站資產
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 檢查 JavaScript 語法
+        run: |
+          for f in docs/js/*.js analysis/*.js; do
+            node --check "$f" && echo "OK  $f"
+          done
+
+      - name: 檢查 JSON 有效性與切片大小一致性
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          root = 'docs/data'
+          man = json.load(open(f'{root}/manifest.json', encoding='utf-8'))
+          for name in ['stats.json', 'derived_ctd.json', 'derived_adcp.json']:
+              json.load(open(f'{root}/{name}', encoding='utf-8'))
+              print('OK  JSON', name)
+          bad = 0
+          for ds, spec in man['datasets'].items():
+              ncol = len(spec['columns'])
+              for p, info in spec['files'].items():
+                  path = os.path.join('docs', info['file'])
+                  size = os.path.getsize(path)
+                  want = info['rows'] * ncol * 2
+                  if size != want or size != info['bytes']:
+                      print(f'FAIL {path}: {size} bytes, 應為 {want}'); bad += 1
+                  else:
+                      print(f'OK  {path} ({info["rows"]:,} 列 × {ncol} 欄)')
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: 檢查必要檔案齊備
+        run: |
+          for f in docs/index.html docs/css/app.css docs/vendor/leaflet.js \
+                   docs/vendor/echarts.min.js docs/data/manifest.json; do
+            test -f "$f" && echo "OK  $f" || { echo "缺少 $f"; exit 1; }
+          done

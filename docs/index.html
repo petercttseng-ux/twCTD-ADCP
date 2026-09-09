@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>臺灣周邊海域 CTD 及 ADCP 展示平台</title>
+<meta name="description" content="臺灣周邊海域 CTD 溫鹽密度與 SADCP 流場氣候平均場的互動查詢、垂直剖面、斷面分析與統計報表系統。">
+<meta property="og:title" content="臺灣周邊海域 CTD 及 ADCP 展示平台">
+<meta property="og:description" content="0.25° 網格水文與流場觀測的互動展示與統計分析">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312607f'/%3E%3Cpath d='M4 20c3-3 5-3 8 0s5 3 8 0 5-3 8 0' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M4 26c3-3 5-3 8 0s5 3 8 0 5-3 8 0' stroke='%237fcbe4' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='9' r='3.2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="hdr-top">
+    <div class="brand">
+      <span class="mark">CTD</span>
+      <div>
+        <h1>臺灣周邊海域 CTD 及 ADCP 展示平台</h1>
+        <div class="sub">0.25° 網格水文與流場氣候平均場・互動查詢與統計分析</div>
+      </div>
+    </div>
+    <div class="hdr-actions">
+      <button class="icon" id="theme-btn" title="切換佈景">◐</button>
+      <a class="icon" href="https://github.com/petercttseng-ux/twCTD-ADCP" target="_blank" rel="noopener" title="原始碼與資料處理流程" style="text-decoration:none">&lt;/&gt;</a>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+</header>
+
+<main id="app">
+  <div class="card"><h3>載入中…</h3><p class="muted small">正在讀取網格資料與統計成果。</p></div>
+</main>
+
+<footer class="site">
+  <div>資料來源：臺灣海洋學門資料庫（ODB）15 分網格氣候平均場 <code>ctd_grid15moa</code>／<code>sadcp_grid15moa</code>。
+  本平台僅呈現氣候平均狀態，不適用於即時海況研判。</div>
+  <div style="margin-top:6px">建置：農業部水產試驗所　·　資料切片產製時間 <span id="gen-time">—</span>　·
+  <a href="https://github.com/petercttseng-ux/twCTD-ADCP" target="_blank" rel="noopener">GitHub 原始碼</a></div>
+</footer>
+
+<div class="spinner" id="spinner"><div class="box">處理中…</div></div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/echarts.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/map.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/section.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
