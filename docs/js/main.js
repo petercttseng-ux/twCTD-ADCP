@@ -173,9 +173,9 @@ function drawMap(){
  }
  svg+='</g>'
  rows.forEach((r,i)=>{
- const c=color((r.val-lo)/(hi-lo)),l=4+10*Math.min(1,r.val/hi)
+ const c=color((r.val-lo)/(hi-lo)),l=7+7.7*Math.min(1,r.val/hi)
  svg+=`<g data-i="${i}" transform="translate(${X(r.x)} ${Y(r.y)})"><rect x="-8" y="-8.75" width="16" height="17.5" fill="${c}" opacity="${k?1:.17}"/>`
- if(!k)svg+=r.val?`<path transform="rotate(${bearing(r)})" stroke="${c}" stroke-width="1.9" stroke-linecap="round" fill="none" d="M0 ${l/2}V${-l/2}m-2.6 3l2.6 -3 2.6 3"/>`:`<circle r="1.5" fill="${c}"/>`
+ if(!k)svg+=r.val?`<path transform="rotate(${bearing(r)})" stroke="${c}" stroke-width="1.15" stroke-linecap="round" fill="none" d="M0 ${l/2}V${-l/2}m-1.65 3.7l1.65 -3.7 1.65 3.7"/>`:`<circle r="1.5" fill="${c}"/>`
  svg+='</g>'
  })
  const land='121.55,25.3 121.98,25.02 121.81,24.85 121.84,24.58 121.62,24 121.4,23.2 121.15,22.75 120.89,22.34 120.84,21.9 120.73,21.94 120.62,22.32 120.29,22.59 120.05,23.12 120.15,23.65 120.42,24.22 120.75,24.65 121.02,25.05 121.4,25.19'
