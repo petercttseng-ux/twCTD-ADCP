@@ -93,7 +93,7 @@
     if (st.arrows && (st.kind === 'adcp')) {
       const scale = Math.min(34, Math.max(11, w * 1.6));
       const step = w < 7 ? 2 : 1;
-      ctx.lineWidth = 1.1;
+      ctx.lineWidth = 0.9;
       ctx.strokeStyle = C.isDark() ? 'rgba(255,255,255,.82)' : 'rgba(15,25,35,.78)';
       let k = 0;
       for (const cl of cells) {
@@ -103,7 +103,7 @@
         const sp = Math.hypot(cl.u, cl.v);
         if (sp < 0.02) continue;
         const p = map.latLngToContainerPoint([cl.lat, cl.lon]);
-        const len = Math.min(scale * 1.9, scale * (sp / 0.6) + 3);
+        const len = Math.min(scale * 1.9, scale * (sp / 0.55) + 4);
         const dx = cl.u / sp * len, dy = -cl.v / sp * len;
         arrow(ctx, p.x - dx / 2, p.y - dy / 2, p.x + dx / 2, p.y + dy / 2);
         k++;
@@ -120,11 +120,11 @@
   }
 
   function arrow(ctx, x0, y0, x1, y1) {
-    const a = Math.atan2(y1 - y0, x1 - x0), hl = 4.4;
+    const a = Math.atan2(y1 - y0, x1 - x0), hl = Math.min(5.2, Math.hypot(x1-x0,y1-y0)*0.55);
     ctx.beginPath();
     ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-    ctx.moveTo(x1, y1); ctx.lineTo(x1 - hl * Math.cos(a - .42), y1 - hl * Math.sin(a - .42));
-    ctx.moveTo(x1, y1); ctx.lineTo(x1 - hl * Math.cos(a + .42), y1 - hl * Math.sin(a + .42));
+    ctx.moveTo(x1, y1); ctx.lineTo(x1 - hl * Math.cos(a - .31), y1 - hl * Math.sin(a - .31));
+    ctx.moveTo(x1, y1); ctx.lineTo(x1 - hl * Math.cos(a + .31), y1 - hl * Math.sin(a + .31));
     ctx.stroke();
   }
 
