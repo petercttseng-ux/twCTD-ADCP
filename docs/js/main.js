@@ -261,6 +261,8 @@ async function chlorophyll(){
  #view-chl .chHead a{color:#adffe0}
  @media(max-width:790px){#view-chl .chFlex{grid-template-columns:100%}}
  </style>
+ <details class="card" id="chGallery" open style="margin-bottom:16px"><summary style="font-weight:bold;cursor:pointer;font-size:19px">臺灣周邊海域四季葉綠素濃度空間分布圖</summary>
+ <div class="chControls"><select id="chFocus" aria-label="四季圖選擇"><option value="4">四季比較</option><option value="1">春季</option><option value="2">夏季</option><option value="3">秋季</option><option value="0">冬季</option></select><button id="chPicture">下載高解析度 PNG</button><button id="chJump">前往互動測站圖 ↓</button></div><div id="chCompare" style="max-width:900px;margin:auto"></div><small>本圖固定使用歷年 5 m Total。圓圈越大代表濃度越高，四季採同一尺度。下方可另選年份、站號及深度。</small></details>
  <div class="chHead"><div style="letter-spacing:2px;color:#9ce8cb">CHLOROPHYLL　/　2004 – 2023</div>
  <div style="font-size:24px;font-weight:bold">葉綠素與海洋環境</div>
  <p>15,002 筆採樣紀錄 · 55 個航次代碼 · 62 個站號　<a href="data/chlorophyll.csv" download="CHLOROPHYLL_2003_01_01_2024_12_19.csv">下載原始 CSV ↓</a></p>
@@ -306,20 +308,20 @@ async function chlorophyll(){
  const xy=[[122.0, 24.9], [122.5, 25.0], [123.0, 25.0], [122.5, 24.5], [122.0, 24.5], [121.7, 24.0], [122.0, 23.75], [122.5, 23.75], [123.0, 23.75], [123.0, 23.0], [122.5, 23.0], [122.0, 23.0], [121.5, 23.0], [121.2, 22.7], [121.0, 22.25], [121.5, 22.25], [122.0, 22.25], [122.5, 22.25], [123.0, 22.25], [123.0, 21.5], [122.5, 21.5], [122.0, 21.5], [121.5, 21.5], [121.0, 21.5], [120.5, 21.5], [120.0, 21.5], [119.5, 21.5], [119.0, 21.5], [119.0, 22.0], [119.5, 22.0], [120.0, 22.0], [120.5, 22.0], [120.3, 22.4], [120.0, 22.5], [119.5, 22.5], [119.0, 22.5], [119.0, 23.0], [119.5, 23.0], [120.0, 23.0], [120.0, 23.5], [119.5, 23.5], [119.0, 23.5], [119.0, 24.0], [119.5, 24.0], [120.0, 24.0], [120.5, 24.5], [120.0, 24.5], [119.5, 24.5], [120.0, 25.0], [120.5, 25.0], [121.0, 25.0], [120.5, 25.5], [121.0, 26.0], [121.0, 25.5], [121.5, 25.5], [121.5, 26.0], [122.0, 26.0], [122.52, 26], [123, 26], [123.01, 25.51], [122.51, 25.51], [122.0, 25.5]],extra=id=>id>=58&&id<=61,vectors=[new Map(),new Map(),new Map(),new Map()]
  const preset=()=>new Map(xy.map((p,i)=>[i+1,p]).filter(([id])=>!$('Strict').checked||!extra(id)))
  let env,loc=preset(),download=[],custom=false
- function stationPanel(pool,z,k,y,s){
- const season=+$('Season').value,fields=env[season].map(a=>new Map(a.map(r=>[r[0],r[1]])))
- const records=[...loc].map(([id,[x,y]])=>{
+ function stationPanel(pool,z,k,y,s,preview=null){
+ const season=preview??(+$('Season').value),fields=preview!==null?[new Map(),new Map(),new Map()]:env[season].map(a=>new Map(a.map(r=>[r[0],r[1]])))
+ const records=(preview===null?[...loc]:xy.map((p,i)=>[i+1,p])).map(([id,[x,y]])=>{
  const key=grid(x,y),a=stat(pool.filter(r=>r.s===id&&r.z===z&&r.q===season).map(r=>r[k]))
  const [t,sal,sp]=fields.map(m=>m.get(key)??null)
  const [u,v]=vectors[season].get(key)||[null,null]
- return {id,x,y,a,t,sal,sp,u,v,key,source:custom?'匯入':extra(id)?'201804':'202007'}
+ return {id,x,y,a,t,sal,sp,u,v,key,source:custom&&preview===null?'匯入':extra(id)?'201804':'202007'}
  })
  const X=x=>48+(x-119)*110,Y=y=>45+(26-y)*120
  const land='121.55,25.3 121.98,25.02 121.81,24.85 121.84,24.58 121.62,24 121.4,23.2 121.15,22.75 120.89,22.34 120.84,21.9 120.73,21.94 120.62,22.32 120.29,22.59 120.05,23.12 120.15,23.65 120.42,24.22 120.75,24.65 121.02,25.05 121.4,25.19'
  let svg='<svg viewBox="0 -14 538 660" style="display:block;width:100%;background:#081f35;border-radius:14px" fill="#bed7e7" font-size="13" text-anchor="middle">'
  for(let i=0;i<=4;i++)svg+=`<path d="M${X(119+i)} 20V606 M24 ${Y(26-i)}H516" stroke="#193b51"/><text x="${X(119+i)}" y="627">${119+i}°E</text><text x="18" y="${Y(26-i)+4}">${26-i}°N</text>`
  svg+=`<polygon points="${land.split(' ').map(p=>{const [x,y]=p.split(',');return X(+x)+','+Y(+y)}).join(' ')}" fill="#30536a" stroke="#7ca5b5"/><text x="260" y="313" font-size="18">臺灣</text>`
- if($('Flow').checked)for(const [key,[u,v]] of vectors[season]){
+ if(preview===null&&$('Flow').checked)for(const [key,[u,v]] of vectors[season]){
  const [x,y]=key.split('|').map(i=>i/4),l=32*Math.hypot(u,v),h=Math.min(4,l*.5)
  if(x<118.75||x>123.25||y<21.5||y>26||!l)continue
  svg+=`<path transform="translate(${X(x)} ${Y(y)}) rotate(${Math.atan2(u,v)*180/Math.PI})" d="M0 ${l/2}V${-l/2}m${-h*.45} ${h}l${h*.45} ${-h} ${h*.45} ${h}" stroke="#bdeaff" stroke-width=".95" fill="none" opacity=".8"/>`
@@ -336,6 +338,7 @@ async function chlorophyll(){
  const {id,x,y,a}=r,size=a.n?radius(a.v):6
  svg+=`<g data-st="${id}" tabindex="0" role="button" aria-label="第 ${id} 站，${k} ${fmt(a.v)}" style="cursor:pointer" transform="translate(${X(x)} ${Y(y)})"><title>St.${id} · ${x}°E ${y}°N · ${k} ${fmt(a.v)}</title><circle r="13" fill="transparent"/><circle r="${size}" fill="${a.n?pigment(a.v):'#081f35'}" fill-opacity=".78" stroke="${id===s?'#fff799':a.n?'white':'#92a6b7'}" stroke-width="${id===s?2.6:1.2}" stroke-dasharray="${r.source==='201804'?'3 3':'none'}"/><text fill="${id===s?'#fff799':a.n?'white':'#adbfcc'}" stroke="#081f35" stroke-width="2.5" paint-order="stroke" y="${size<9?-size-3:4.5}" font-weight="bold">${id}</text></g>`
  }
+ if(preview!==null)return svg.replace('<svg viewBox','<svg width="538" height="660" viewBox').replace('display:block;width:100%;','').replaceAll('tabindex="0" role="button"','').replaceAll('cursor:pointer','cursor:default')+'</svg>'
  $('Geo').innerHTML=svg+'<path d="M375 578h32m-4 -1.8l4 1.8 -4 1.8" stroke="white" fill="none"/><text x="440" y="582">1 m/s</text></svg>'
  $('Key').innerHTML=`<svg viewBox="0 0 538 99" style="display:block;width:100%;background:#081f35;border-radius:10px;margin:6px 0" text-anchor="middle" fill="white" font-size="14">${levels.map((v,i)=>`<circle cx="${38+i*77}" cy="36" r="${radius(v)}" fill="${pigment(v)}" stroke="white"/><text x="${38+i*77}" y="88">${v===2?'≥2':v}</text>`).join('')}</svg><b>${k} 濃度中位數</b> · 圓圈越大，濃度越高。各季共用分段線性半徑尺度，2 以上以最大圓顯示。<br>`+colors.map((c,i)=>`<span style="display:inline-block;border-top:5px solid ${c};padding:4px 7px">${['&lt;0.05','0.05–0.1','0.1–0.2','0.2–0.5','0.5–1','≥1'][i]}</span>`).join('')+'　灰色空心圈為缺測'
  const hits=records.filter(r=>r.a.n)
@@ -380,6 +383,34 @@ async function chlorophyll(){
  const rank=summary.map(([a],i)=>({...a,i})).filter(a=>a.n).sort((a,b)=>b.v-a.v)
  $('Note').textContent=rank.length>1?`有資料的 ${rank.length} 季中，${k} 中位數最高為${seasons[rank[0].i]} 月（${fmt(rank[0].v)}），最低為${seasons[rank.at(-1).i]} 月（${fmt(rank.at(-1).v)}）。`:'有效季節不足，無法比較。'
  }
+ const grid=(x,y)=>Math.round(x*4)+'|'+Math.round(y*4)
+ function drawSeasons(){
+ const choice=+$('Focus').value,order=choice===4?[1,2,3,0]:[choice]
+ const wide=order.length===4,W=1120,H=wide?1690:1410
+ let out=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:100%;height:auto;display:block;margin:auto" font-family="sans-serif" fill="#e3f6ff"><rect width="100%" height="100%" fill="#081f35" rx="20"/><text x="32" y="48" font-size="31" font-weight="700">臺灣周邊海域四季葉綠素濃度空間分布圖</text><text x="32" y="84" font-size="21" fill="#91ddcf">TaiCOFI　2004–2023　｜　5 m　｜　62 站　｜　Total 各站季節中位數</text>`
+ const pool=data.filter(r=>r.z===5&&Number.isFinite(r.Total)&&r.Total>=0)
+ for(const [j,q] of order.entries()){
+ const rows=pool.filter(r=>r.q===q)
+ const panel=stationPanel(rows,5,'Total',0,0,q)
+ out+=`<g transform="translate(${wide?12+554*(j%2):130} ${(wide?131:157)+Math.floor(j/2)*695}) scale(${wide?1:1.6})"><text x="23" font-size="25" font-weight="bold">${seasons[q]} 月</text><text x="508" text-anchor="end" font-size="19">${rows.length} 筆</text><g transform="translate(0 20)">${panel}</g></g>`
+ }
+ out+=`<g transform="translate(0 ${H-120})" font-size="18"><text x="35" y="6">濃度參考</text>${[0,.05,.1,.2,.5,1,2].map((v,i)=>`<g transform="translate(${196+137*i} 0)" text-anchor="middle"><circle r="${[3,6,10,16,22,26,30][i]}" fill="${['#387bc6','#22bacc','#38d48d','#ffda62','#ed673d','#bf3364','#bf3364'][i]}" stroke="white"/><text y="51">${v===2?'≥2':v}</text></g>`).join('')}<text x="35" y="91" fill="#b8d5e5">虛線圈為 2018 年 4 月補充站位，其餘依 2020 年報告。2013–2015 年缺測，濃度單位待確認。</text></g></svg>`
+ $('Compare').innerHTML=out
+ $('Picture').onclick=async()=>{
+ const url=URL.createObjectURL(new Blob([out],{type:'image/svg+xml;charset=utf-8'}))
+ try{
+ const im=new Image();im.src=url;await im.decode()
+ const c=document.createElement('canvas');c.width=W*3;c.height=H*3
+ c.getContext('2d').drawImage(im,0,0,c.width,c.height)
+ const file=await new Promise(resolve=>c.toBlob(resolve,'image/png'))
+ if(!file)throw Error()
+ const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=['winter','spring','summer','autumn','seasons'][choice]+'.png';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+ }catch{alert('PNG 產製失敗，請重新整理後再試。')}finally{URL.revokeObjectURL(url)}
+ }
+}
+ $('Focus').onchange=drawSeasons
+ $('Jump').onclick=()=>{if(+$('Focus').value!==4){$('Season').value=$('Focus').value;render()}root.querySelector('.chHead').scrollIntoView({block:'start'})}
+ drawSeasons()
  chlorophyll.draw=render
  for(const id of ['Year','Depth','Station','Var'])$(id).onchange=render
  $('Season').onchange=$('Flow').onchange=render
@@ -392,7 +423,7 @@ async function chlorophyll(){
  $('Save').disabled=true
  $('Save').onclick=()=>C.download('chlorophyll-season.csv',C.toCSV(download[0],download.slice(1)),'text/csv')
  $('Clear').onclick=()=>{custom=false;loc=preset();$('Loc').value='';$('Msg').textContent='';render()}
- const grid=(x,y)=>Math.round(x*4)+'|'+Math.round(y*4)
+
  $('Loc').onchange=async e=>{
  const f=e.target.files[0];if(!f)return
  try{
