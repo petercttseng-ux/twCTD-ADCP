@@ -91,7 +91,7 @@
     }
 
     if (st.arrows && (st.kind === 'adcp')) {
-      const scale = Math.min(34, Math.max(11, w * 1.6));
+      const scale = 32; // CSS pixels per m/s
       const step = w < 7 ? 2 : 1;
       ctx.lineWidth = 0.65;
       ctx.strokeStyle = C.isDark() ? 'rgba(255,255,255,.82)' : 'rgba(15,25,35,.78)';
@@ -101,9 +101,9 @@
         if (step > 1 && (Math.round(cl.lon / CELL) + Math.round(cl.lat / CELL)) % step) continue;
         if (!bounds.contains([cl.lat, cl.lon])) continue;
         const sp = Math.hypot(cl.u, cl.v);
-        if (sp < 0.02) continue;
         const p = map.latLngToContainerPoint([cl.lat, cl.lon]);
-        const len = 2.1 * Math.min(scale * 1.9, scale * (sp / 0.55) + 4);
+        if (!sp) { ctx.beginPath(); ctx.arc(p.x,p.y,1.2,0,2*Math.PI); ctx.stroke(); continue; }
+        const len = scale * sp;
         const dx = cl.u / sp * len, dy = -cl.v / sp * len;
         arrow(ctx, p.x - dx / 2, p.y - dy / 2, p.x + dx / 2, p.y + dy / 2);
         k++;
@@ -262,6 +262,7 @@
       <div style="font-weight:700">${vi.zh}${vi.unit && vi.unit !== '—' ? '（' + vi.unit + '）' : ''}</div>
       <div class="bar" style="background:${C.rampCSS(M.state.ramp)}"></div>
       <div class="ticks"><span>${C.fmt(a, nd)}</span><span>${C.fmt(mid, nd)}</span><span>${C.fmt(b, nd)}</span></div>
+      ${M.state.kind==="adcp" && M.state.arrows ? `<div><svg width="36" height="12" style="display:inline-block;width:36px;vertical-align:middle"><path d="M2 6H34l-5 -1.6M34 6l-5 1.6" fill="none" stroke="currentColor"/></svg> 1.0 m/s · 箭長與流速成正比</div>` : ""}
       <div class="muted" style="margin-top:3px">格點數 ${M.cells.filter(c => isFinite(c.val)).length.toLocaleString()}　解析度 0.25°</div>
     </div>`;
   }
