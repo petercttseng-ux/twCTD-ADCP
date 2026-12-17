@@ -173,16 +173,16 @@ function drawMap(){
  }
  svg+='</g>'
  rows.forEach((r,i)=>{
- const c=color((r.val-lo)/(hi-lo)),l=2.1*(7+7.7*Math.min(1,r.val/hi))
+ const c=color((r.val-lo)/(hi-lo)),l=32*r.val,h=Math.min(3.7,l*0.5)
  svg+=`<g data-i="${i}" transform="translate(${X(r.x)} ${Y(r.y)})"><rect x="-8" y="-8.75" width="16" height="17.5" fill="${c}" opacity="${k?1:.17}"/>`
- if(!k)svg+=r.val?`<path transform="rotate(${bearing(r)})" stroke="${c}" pointer-events="none" stroke-width="0.75" stroke-linecap="round" fill="none" d="M0 ${l/2}V${-l/2}m-1.65 3.7l1.65 -3.7 1.65 3.7"/>`:`<circle r="1.5" fill="${c}"/>`
+ if(!k)svg+=r.val?`<path transform="rotate(${bearing(r)})" stroke="${c}" pointer-events="none" stroke-width="0.75" stroke-linecap="round" fill="none" d="M0 ${l/2}V${-l/2}m${-h*.45} ${h}l${h*.45} ${-h} ${h*.45} ${h}"/>`:`<circle r="1.5" fill="${c}"/>`
  svg+='</g>'
  })
  const land='121.55,25.3 121.98,25.02 121.81,24.85 121.84,24.58 121.62,24 121.4,23.2 121.15,22.75 120.89,22.34 120.84,21.9 120.73,21.94 120.62,22.32 120.29,22.59 120.05,23.12 120.15,23.65 120.42,24.22 120.75,24.65 121.02,25.05 121.4,25.19'
  const path=s=>s.split(' ').map(pair=>{let [x,y]=pair.split(',');return X(+x)+','+Y(+y)}).join(' ')
  svg+=`<g pointer-events="none" fill="#3a5566" stroke="#7898a8"><polygon points="${path(land)}"/><polygon points="${path('117,27 120.4,27 119.7,26.4 119.6,25.7 118.9,25.2 118.6,24.9 118.1,24.5 117,23.6')}"/><circle cx="${X(119.55)}" cy="${Y(23.55)}" r="5"/><text x="${X(120.98)}" y="${Y(23.93)}" text-anchor="middle" fill="white" stroke="none" font-size="15">臺灣</text></g><circle id="pinAtlas" r="11" fill="none" stroke="white" stroke-width="2" pointer-events="none"/></svg>`
  $('ocean').innerHTML=rows.length?svg:'此時段及深度無有效網格，請切換圖層。'
- $('keyAtlas').innerHTML=rows.length?(k?`<div style="height:9px;background:linear-gradient(90deg,${Core.RAMPS[['','thermal','haline','dense'][k]]})"></div>${lo.toFixed(1)} <span style="float:right">${hi.toFixed(1)} ${unit}</span>　${unit} · 各圖自動色階`:`<div class="row">${palette.map((c,i)=>`<span style="border-top:5px solid ${c};flex:1">${['0','0.3','0.6','0.9','≥1.2'][i]}</span>`).join('')} m/s</div>箭頭指向水流去向，長度於 1.5 m/s 封頂。` )+'<br><small>空白處無資料 · 海岸線為示意</small>':''
+ $('keyAtlas').innerHTML=rows.length?(k?`<div style="height:9px;background:linear-gradient(90deg,${Core.RAMPS[['','thermal','haline','dense'][k]]})"></div>${lo.toFixed(1)} <span style="float:right">${hi.toFixed(1)} ${unit}</span>　${unit} · 各圖自動色階`:`<div class="row">${palette.map((c,i)=>`<span style="border-top:5px solid ${c};flex:1">${['0','0.3','0.6','0.9','≥1.2'][i]}</span>`).join('')} m/s</div><svg viewBox="0 0 580 32" aria-label="流速參考箭頭"><g fill="#d9f4ff" font-size="15">${[0.5,1,1.5].map((s,i)=>`<g transform="translate(${32+180*i} 16)"><path d="M0 0h${32*s}m-3.7 -1.65l3.7 1.65 -3.7 1.65" stroke="${color(s/hi)}" stroke-width=".75" fill="none"/><text x="58" y="5">${s.toFixed(1)} m/s</text></g>`).join("")}</g></svg>箭長與流速成正比，箭頭指向水流去向，圓點代表靜流。` )+'<br><small>空白處無資料 · 海岸線為示意</small>':''
  $('csvAtlas').disabled=!rows.length
  $('csvAtlas').onclick=()=>Core.download(`${vars[k]}_${label}_${z}.csv`,Core.toCSV(['period','lon','lat',k?'dbar':'m',keys[k]+'_'+unit,...(k?[]:['u_m/s','v_m/s','toward_deg'])],rows.map(r=>[label,r.x,r.y,z,r.val,...(k?[]:[r.u,r.v,bearing(r)??''])])),'text/csv')
  detail()
