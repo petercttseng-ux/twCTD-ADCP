@@ -325,12 +325,15 @@ async function chlorophyll(){
  svg+=`<path transform="translate(${X(x)} ${Y(y)}) rotate(${Math.atan2(u,v)*180/Math.PI})" d="M0 ${l/2}V${-l/2}m${-h*.45} ${h}l${h*.45} ${-h} ${h*.45} ${h}" stroke="#bdeaff" stroke-width=".95" fill="none" opacity=".8"/>`
  }
  const colors=['#387bc6','#22bacc','#38d48d','#ffda62','#ff8047','#f1517a']
+ // Fixed scale across seasons, fields and years. Keep hit targets independent of marker size.
+ const radius=v=>Math.sqrt(16+384*Math.log1p(10*Math.min(v,2))/Math.log(21))
+ const pigment=v=>colors[[.05,.1,.2,.5,1,Infinity].findIndex(t=>v<t)]
  for(const r of records){
- const {id,x,y,a}=r,c=a.n?colors[[.05,.1,.2,.5,1,Infinity].findIndex(v=>a.v<v)]:'#314152'
- svg+=`<g data-st="${id}" tabindex="0" role="button" aria-label="第 ${id} 站" style="cursor:pointer" transform="translate(${X(x)} ${Y(y)})"><title>St.${id} · ${x}°E ${y}°N · ${k} ${fmt(a.v)}</title><circle r="12" fill="${c}" stroke="${id===s?'#fff799':'white'}" stroke-width="${id===s?3:1.2}" stroke-dasharray="${r.source==='201804'?'3 3':'none'}"/><text fill="${a.n&&c!==colors[0]?'#061c2c':'white'}" y="4.5" font-weight="bold">${id}</text></g>`
+ const {id,x,y,a}=r,size=a.n?radius(a.v):6
+ svg+=`<g data-st="${id}" tabindex="0" role="button" aria-label="第 ${id} 站，${k} ${fmt(a.v)}" style="cursor:pointer" transform="translate(${X(x)} ${Y(y)})"><title>St.${id} · ${x}°E ${y}°N · ${k} ${fmt(a.v)}</title><circle r="13" fill="transparent"/><circle r="${size}" fill="${a.n?pigment(a.v):'#081f35'}" fill-opacity=".88" stroke="${id===s?'#fff799':a.n?'white':'#92a6b7'}" stroke-width="${id===s?2.6:1.2}" stroke-dasharray="${r.source==='201804'?'3 3':'none'}"/><text fill="${id===s?'#fff799':a.n?'white':'#adbfcc'}" stroke="#081f35" stroke-width="2.5" paint-order="stroke" y="${size<9?-size-3:4.5}" font-weight="bold">${id}</text></g>`
  }
  $('Geo').innerHTML=svg+'<path d="M375 578h32m-4 -1.8l4 1.8 -4 1.8" stroke="white" fill="none"/><text x="440" y="582">1 m/s</text></svg>'
- $('Key').innerHTML=colors.map((c,i)=>`<span style="display:inline-block;border-top:5px solid ${c};padding:4px 7px">${['&lt;0.05','0.05–0.1','0.1–0.2','0.2–0.5','0.5–1','≥1'][i]}</span>`).join('')+'　灰色為缺測'
+ $('Key').innerHTML=`<svg viewBox="0 0 538 80" style="display:block;width:100%;background:#081f35;border-radius:10px;margin:6px 0" text-anchor="middle" fill="white" font-size="14">${[0,.05,.1,.2,.5,1,2].map((v,i)=>`<circle cx="${38+i*77}" cy="30" r="${radius(v)}" fill="${pigment(v)}" stroke="white"/><text x="${38+i*77}" y="69">${v===2?'≥2':v}</text>`).join('')}</svg><b>${k} 濃度中位數</b> · 圓圈越大，濃度越高。各季共用對數縮放，2 以上以最大圓顯示。<br>`+colors.map((c,i)=>`<span style="display:inline-block;border-top:5px solid ${c};padding:4px 7px">${['&lt;0.05','0.05–0.1','0.1–0.2','0.2–0.5','0.5–1','≥1'][i]}</span>`).join('')+'　灰色空心圈為缺測'
  const hits=records.filter(r=>r.a.n)
  const rho=f=>{
  const a=hits.filter(r=>r[f]!=null),n=a.length
