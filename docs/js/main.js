@@ -5,6 +5,7 @@
 
   const VIEWS = [
     { id: 'atlas', label: '海流與水文', render: atlas },
+    { id: 'chl', label: '葉綠素整合', render: chlorophyll },
     { id: 'overview', label: '總覽', render: () => global.Pages.overview() },
     { id: 'map', label: '水平分布圖', render: () => global.MapView.render() },
     { id: 'profile', label: '垂直剖面', render: () => global.Profile.render() },
@@ -242,4 +243,127 @@ async function draw(){
  }catch(e){if(token===rev){stop();$('ocean').textContent='圖層載入失敗，請重新選擇時段。';console.error(e)}}
 }
 draw()
+}
+async function chlorophyll(){
+ const C=window.Core,root=document.getElementById('view-chl')
+ if(root.querySelector('#chYear')){if(chlorophyll.draw)chlorophyll.draw();return}
+ 
+ root.innerHTML=`<style>
+ #view-chl .chHead{background:linear-gradient(110deg,#062c41,#096458);color:white;border-radius:16px;padding:22px}
+ #view-chl .chControls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:12px 0}
+ #view-chl select{padding:7px;border-radius:7px;color:#12394b;background:#effaf7}
+ #view-chl .chFlex{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+ #view-chl .chFlex>.card{margin:0;min-width:0}
+ #view-chl .chPlot{height:300px}
+ #view-chl table{width:100%;white-space:nowrap;border-collapse:collapse}
+ #view-chl :is(td,th){text-align:right;padding:9px;border-bottom:1px solid #809da54d}
+ #view-chl .chNum{font-size:23px;color:#97ffe0;line-height:1.7}
+ #view-chl .chHead a{color:#adffe0}
+ @media(max-width:790px){#view-chl .chFlex{grid-template-columns:100%}}
+ </style>
+ <div class="chHead"><div style="letter-spacing:2px;color:#9ce8cb">CHLOROPHYLL　/　2004 – 2023</div>
+ <div style="font-size:24px;font-weight:bold">葉綠素與海洋環境</div>
+ <p>15,002 筆採樣紀錄 · 55 個航次代碼 · 62 個站號　<a href="data/chlorophyll.csv" download="CHLOROPHYLL_2003_01_01_2024_12_19.csv">下載原始 CSV ↓</a></p>
+ <div class="chControls"><label>欄位 <select id="chVar"><option>Total</option><option>Big</option><option>Small</option></select></label>
+ <label>年份 <select id="chYear"></select></label><label>站號 <select id="chStation"></select></label><label>深度 <select id="chDepth"></select></label></div>
+ <div id="chSummary" aria-live="polite"></div><small>依採樣日期分組 · 深度假定為公尺 · 濃度單位與粒徑分界待確認</small></div>
+ <div class="chFlex"><div class="card"><h3>月別分布</h3><small>柱高為中位數，點選可查樣本數及四分位數</small><div class="chPlot" id="chMonth"></div></div>
+ <div class="card"><h3>歷年變化</h3><small>依站號、深度統計所有年份，缺測年留白</small><div class="chPlot" id="chTrend"></div></div></div>
+ <div class="card"><h3>月份 × 採樣深度</h3><small>顯示所選年份及站號的六個主要深度。色階上限取有效格中位數的第 95 百分位，較高值同色，空白為無有效資料。</small><div class="chPlot" id="chHeat"></div></div>
+ <div class="card"><h3>四季對照 · 葉綠素、CTD 與 ADCP</h3>
+ <p id="chSource"></p><div style="overflow:auto" id="chTable"></div>
+ <p id="chNote"></p><small>各欄分別計算中位數，括號為有效筆數或網格數。CTD 採 5 dbar，ADCP 採 30 m 各格平均向量的大小。ODB 為多年季均，無法據此推論同期相關或因果。</small>
+ <div class="chControls"><button id="chSave">下載季節對照 CSV</button><button id="chMap">查看海流與水文圖</button></div>
+ <details><summary>依固定站位比對 ODB 網格</summary><p>選擇包含 Station,lon,lat 三欄的 CSV，每站一列，東經、北緯用十進位度。僅在瀏覽器讀取。適用於站號與位置固定的航次，按最近 0.25° 網格中心比對，無值不外推。</p>
+ <input id="chLoc" type="file" accept=".csv"><button id="chClear">恢復全區</button><p id="chMsg"></p></details></div>
+ <div class="card"><h3>資料品質與判讀</h3><p>採樣日期 2004/11/04 至 2023/12/10，2013–2015 年缺測。201 筆航次代碼前四碼與採樣年份不同，統計使用 Date。Total 排除 106 筆負值及 1 筆缺值。Big、Small 各自篩選，三欄直接讀取原值。</p>
+ <p>相同航次、站號、日期和深度有 167 筆額外紀錄，保留為分筆樣本。不同年份、季節的採樣站位與樣本數不一，圖表以每筆有效樣本等權計算。高值保留，跨年差異可能受採樣組成影響。</p></div>`
+ const $=id=>root.querySelector('#ch'+id)
+ const raw=await fetch(C.BASE+'data/chlorophyll.csv')
+ if(!raw.ok)throw Error('葉綠素資料下載失敗')
+ const data=(await raw.text()).trim().split(/\r?\n/).slice(1).map(line=>{
+ const [id,c,s,date,z,b,l,t]=line.split(','),m=+date.slice(5,7)
+ return {s:+s,y:+date.slice(0,4),m,q:Math.floor(m%12/3),z:+z,Big:+b,Small:+l,Total:+t}
+ })
+ if(data.length!==15002)throw Error('葉綠素資料不完整')
+ const unique=(a)=>[...new Set(a)].sort((a,b)=>a-b)
+ const years=Array.from({length:20},(_,i)=>2004+i),months=years.slice(0,12).map((_,i)=>i+1),depths=[5,25,50,75,100,150]
+ for(const [id,key] of [['Year','y'],['Station','s'],['Depth','z']]){
+ $(id).innerHTML=(id==='Depth'?'':'<option value="0">全部</option>')+unique(data.map(r=>r[key])).map(v=>`<option value="${v}">${v}${key==='z'?' m':''}</option>`).join('')
+ }
+ $('Depth').value='5'
+ const stat=a=>{
+ a.sort((a,b)=>a-b)
+ const at=p=>{let v=p*(a.length-1),i=Math.floor(v);return a.length?a[i]+(a[Math.ceil(v)]-a[i])*(v-i):null}
+ return {n:a.length,v:at(.5),l:at(.25),h:at(.75),top:at(.95)}
+ }
+ const fmt=x=>x==null?'—':+x.toPrecision(5)
+ const seasons=['冬 12–2','春 3–5','夏 6–8','秋 9–11']
+ let env,loc=null,download=[]
+ const label=a=>a.n?`${fmt(a.v)} (${a.n})`:'—'
+ const tooltip=a=>a.n?`中位數 ${fmt(a.v)}<br>Q1–Q3　${fmt(a.l)} – ${fmt(a.h)}<br>有效 ${a.n} 筆`:'無有效值'
+ function render(){
+ const y=+$('Year').value,s=+$('Station').value,z=+$('Depth').value,k=$('Var').value
+ const valid=data.filter(r=>(!s||r.s===s)&&Number.isFinite(r[k])&&r[k]>=0)
+ const pool=valid.filter(r=>!y||r.y===y),layer=pool.filter(r=>r.z===z)
+ const calc=arr=>stat(arr.map(r=>r[k]))
+ const total=calc(layer)
+ $('Summary').innerHTML=`<div class="chNum">${k} 中位數 ${fmt(total.v)}　·　${total.n.toLocaleString()} 筆</div>四分位區間 ${fmt(total.l)} – ${fmt(total.h)}　｜　${new Set(layer.map(r=>r.s)).size} 個站號`
+ const base=C.chartBase(),axis=base.axisCommon
+ for(const [id,ticks,stats,type] of [['Month',months,months.map(m=>calc(layer.filter(r=>r.m===m))),'bar'],['Trend',years,years.map(t=>calc(valid.filter(r=>r.y===t&&r.z===z))),'line']]){
+ C.chart('ch'+id).setOption({...base,grid:{left:8,right:18,top:30,bottom:15,containLabel:true},xAxis:{...axis,type:'category',data:ticks},yAxis:{...axis,type:'value'},tooltip:{...base.tooltip,trigger:'axis',formatter:a=>a.length?a[0].name+(type==='bar'?' 月':' 年')+'<br>'+tooltip(stats[a[0].dataIndex]):''},series:[{type,data:stats.map(a=>a.v),symbolSize:8,showAllSymbol:true,barMaxWidth:35,itemStyle:{color:type==='bar'?'#0fa590':'#398ed3',borderRadius:[5,5,0,0]}}]},true)
+ }
+ const heat=[]
+ depths.forEach((d,i)=>months.forEach((m,j)=>{const a=calc(pool.filter(r=>r.z===d&&r.m===m));if(a.n)heat.push([j,i,a.v,a.n])}))
+ C.chart('chHeat').setOption({...base,grid:{left:10,right:14,top:12,bottom:65,containLabel:true},xAxis:{...axis,type:'category',data:months,axisLabel:{...axis.axisLabel,interval:0}},yAxis:{...axis,type:'category',inverse:true,data:depths.map(d=>d+' m')},visualMap:{dimension:2,min:0,max:stat(heat.map(a=>a[2])).top||1,orient:'horizontal',bottom:0,left:'center',itemWidth:12,itemHeight:150,inRange:{color:['#173761','#137ead','#24b894','#d8ed76','#ffac51']}},tooltip:{...base.tooltip,formatter:({data:a})=>`${a[0]+1} 月 · ${depths[a[1]]} m<br>${k} ${fmt(a[2])} · ${a[3]} 筆`},series:[{type:'heatmap',data:heat}]},true)
+ if(!env)return
+ $('Source').textContent=loc?'站位模式 · 各季限有有效樣本且提供座標的站號，同格只計一次。':'區域背景 · 附檔無座標。右三欄涵蓋 117–125°E、19–27°N，僅按季節並列，不代表採樣站現場環境。'
+ const head=['季節',`${k} (${z} m)`,'水溫 °C','鹽度 PSU','流速 m/s']
+ download=[['季節','年份','站號','範圍',...head.slice(1).flatMap(h=>[h,h+' n'])]]
+ const summary=seasons.map((name,i)=>{
+ const a=layer.filter(r=>r.q===i&&(!loc||loc.has(r.s))),ids=new Set(a.map(r=>loc?.get(r.s)))
+ const out=[calc(a),...env[i].map(arr=>stat(arr.filter(r=>!loc||ids.has(r[0])).map(r=>r[1])))]
+ download.push([name,y||'全部',s||'全部',loc?'站位':'區域',...out.flatMap(t=>[t.v??'',t.n])])
+ return out
+ })
+ $('Table').innerHTML='<table><thead><tr>'+head.map(t=>`<th>${t}</th>`).join('')+'</tr></thead><tbody>'+summary.map((a,i)=>`<tr><th>${seasons[i]}</th>${a.map(t=>`<td>${label(t)}</td>`).join('')}</tr>`).join('')+'</tbody></table>'
+ const rank=summary.map(([a],i)=>({...a,i})).filter(a=>a.n).sort((a,b)=>b.v-a.v)
+ $('Note').textContent=rank.length>1?`有資料的 ${rank.length} 季中，${k} 中位數最高為${seasons[rank[0].i]} 月（${fmt(rank[0].v)}），最低為${seasons[rank.at(-1).i]} 月（${fmt(rank.at(-1).v)}）。`:'有效季節不足，無法比較。'
+ }
+ chlorophyll.draw=render
+ for(const id of ['Year','Depth','Station','Var'])$(id).onchange=render
+ $('Map').onclick=()=>App.go('atlas')
+ $('Save').disabled=true
+ $('Save').onclick=()=>C.download('chlorophyll-season.csv',C.toCSV(download[0],download.slice(1)),'text/csv')
+ $('Clear').onclick=()=>{loc=null;$('Loc').value='';$('Msg').textContent='';render()}
+ const grid=(x,y)=>Math.round(x*4)+'|'+Math.round(y*4)
+ $('Loc').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return
+ try{
+ const lines=(await f.text()).trim().split(/\r?\n/),m=new Map()
+ if(lines.shift().trim()!=='Station,lon,lat'||!lines.length)throw Error()
+ for(const line of lines){
+ const a=line.split(','),[s,x,y]=a.map(Number)
+ if(a.length!==3||!Number.isInteger(s)||s<1||s>62||m.has(s)||!(x>=117&&x<=125&&y>=19&&y<=27))throw Error()
+ m.set(s,grid(x,y))
+ }
+ loc=m;$('Msg').textContent=`已套用 ${m.size} 站，未提供座標的站號不納入季節統計。上方圖表保留所有符合篩選的站號。`;render()
+ }catch{$('Msg').textContent='格式、站號或範圍錯誤，維持原設定。'}
+ }
+ render()
+ $('Source').textContent='正在載入 ODB 四季網格…'
+ try{
+ env=await Promise.all([13,14,15,16].map(async p=>{
+ const [ct,ad]=await Promise.all([C.loadTile('ctd',p),C.loadTile('adcp',p)])
+ return ['t','s','uv'].map(key=>{
+ const flow=key==='uv',t=flow?ad:ct,c=t.cols,a=[]
+ for(const i of t.byLevel.get(flow?30:5)||[]){
+ const x=c.lon[i],y=c.lat[i],v=flow?Math.hypot(c.u[i],c.v[i]):c[key][i]
+ if(x>=117&&x<=125&&y>=19&&y<=27&&Number.isFinite(v))a.push([grid(x,y),v])
+ }
+ return a
+ })
+ }))
+ $('Save').disabled=false;render()
+ }catch(e){$('Source').textContent='ODB 資料未完整載入，請重新整理。葉綠素圖表仍可使用。';console.error(e)}
 }
