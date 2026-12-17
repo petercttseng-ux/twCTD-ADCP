@@ -267,7 +267,11 @@ async function chlorophyll(){
  <div class="chControls"><label>欄位 <select id="chVar"><option>Total</option><option>Big</option><option>Small</option></select></label>
  <label>年份 <select id="chYear"></select></label><label>站號 <select id="chStation"></select></label><label>深度 <select id="chDepth"></select></label></div>
  <div id="chSummary" aria-live="polite"></div><small>依採樣日期分組 · 深度假定為公尺 · 濃度單位與粒徑分界待確認</small></div>
- <div class="chFlex"><div class="card"><h3>月別分布</h3><small>柱高為中位數，點選可查樣本數及四分位數</small><div class="chPlot" id="chMonth"></div></div>
+ <div class="card" style="margin-top:14px"><h3>TaiCOFI 測站分布與海流</h3>
+<div class="chControls"><select id="chSeason" aria-label="地圖季節"><option value="0">冬季</option><option value="1">春季</option><option value="2">夏季</option><option value="3">秋季</option></select><label><input id="chFlow" type="checkbox" checked> 疊加海流</label><label><input id="chStrict" type="checkbox"> 僅用 2020 報告站位</label><button id="chAll">全部站號</button><button id="chPairs">匯出站位與配對資料</button></div>
+<div class="chFlex"><div style="min-width:0"><div id="chGeo"></div><div id="chKey"></div></div><div id="chRead">正在配對四季網格…</div></div>
+<small>站位來源為水試所《2020 年臺灣周邊海域漁場環境監測航次報告》表 1（第 12 頁）。第 58–61 站原表空白，以<a href="https://fisheryprogress.org/system/files/action_proof_files/Cruise%20Report%20of%20TaiCOFI%20Surveys%20in%202018.pdf" target="_blank" rel="noopener">2018 年 4 月航次</a>座標補充（虛線圈）。跨年按同站號套用參考位置，非各航次實測位置。海岸線為示意，地圖僅呈現臺灣附近站位。</small></div>
+<div class="chFlex"><div class="card"><h3>月別分布</h3><small>柱高為中位數，點選可查樣本數及四分位數</small><div class="chPlot" id="chMonth"></div></div>
  <div class="card"><h3>歷年變化</h3><small>依站號、深度統計所有年份，缺測年留白</small><div class="chPlot" id="chTrend"></div></div></div>
  <div class="card"><h3>月份 × 採樣深度</h3><small>顯示所選年份及站號的六個主要深度。色階上限取有效格中位數的第 95 百分位，較高值同色，空白為無有效資料。</small><div class="chPlot" id="chHeat"></div></div>
  <div class="card"><h3>四季對照 · 葉綠素、CTD 與 ADCP</h3>
@@ -275,7 +279,7 @@ async function chlorophyll(){
  <p id="chNote"></p><small>各欄分別計算中位數，括號為有效筆數或網格數。CTD 採 5 dbar，ADCP 採 30 m 各格平均向量的大小。ODB 為多年季均，無法據此推論同期相關或因果。</small>
  <div class="chControls"><button id="chSave">下載季節對照 CSV</button><button id="chMap">查看海流與水文圖</button></div>
  <details><summary>依固定站位比對 ODB 網格</summary><p>選擇包含 Station,lon,lat 三欄的 CSV，每站一列，東經、北緯用十進位度。僅在瀏覽器讀取。適用於站號與位置固定的航次，按最近 0.25° 網格中心比對，無值不外推。</p>
- <input id="chLoc" type="file" accept=".csv"><button id="chClear">恢復全區</button><p id="chMsg"></p></details></div>
+ <input id="chLoc" type="file" accept=".csv"><button id="chClear">恢復內建站位</button><p id="chMsg"></p></details></div>
  <div class="card"><h3>資料品質與判讀</h3><p>採樣日期 2004/11/04 至 2023/12/10，2013–2015 年缺測。201 筆航次代碼前四碼與採樣年份不同，統計使用 Date。Total 排除 106 筆負值及 1 筆缺值。Big、Small 各自篩選，三欄直接讀取原值。</p>
  <p>相同航次、站號、日期和深度有 167 筆額外紀錄，保留為分筆樣本。不同年份、季節的採樣站位與樣本數不一，圖表以每筆有效樣本等權計算。高值保留，跨年差異可能受採樣組成影響。</p></div>`
  const $=id=>root.querySelector('#ch'+id)
@@ -299,12 +303,50 @@ async function chlorophyll(){
  }
  const fmt=x=>x==null?'—':+x.toPrecision(5)
  const seasons=['冬 12–2','春 3–5','夏 6–8','秋 9–11']
- let env,loc=null,download=[]
+ const xy=[[122.0, 24.9], [122.5, 25.0], [123.0, 25.0], [122.5, 24.5], [122.0, 24.5], [121.7, 24.0], [122.0, 23.75], [122.5, 23.75], [123.0, 23.75], [123.0, 23.0], [122.5, 23.0], [122.0, 23.0], [121.5, 23.0], [121.2, 22.7], [121.0, 22.25], [121.5, 22.25], [122.0, 22.25], [122.5, 22.25], [123.0, 22.25], [123.0, 21.5], [122.5, 21.5], [122.0, 21.5], [121.5, 21.5], [121.0, 21.5], [120.5, 21.5], [120.0, 21.5], [119.5, 21.5], [119.0, 21.5], [119.0, 22.0], [119.5, 22.0], [120.0, 22.0], [120.5, 22.0], [120.3, 22.4], [120.0, 22.5], [119.5, 22.5], [119.0, 22.5], [119.0, 23.0], [119.5, 23.0], [120.0, 23.0], [120.0, 23.5], [119.5, 23.5], [119.0, 23.5], [119.0, 24.0], [119.5, 24.0], [120.0, 24.0], [120.5, 24.5], [120.0, 24.5], [119.5, 24.5], [120.0, 25.0], [120.5, 25.0], [121.0, 25.0], [120.5, 25.5], [121.0, 26.0], [121.0, 25.5], [121.5, 25.5], [121.5, 26.0], [122.0, 26.0], [122.52, 26], [123, 26], [123.01, 25.51], [122.51, 25.51], [122.0, 25.5]],extra=id=>id>=58&&id<=61,vectors=[new Map(),new Map(),new Map(),new Map()]
+ const preset=()=>new Map(xy.map((p,i)=>[i+1,p]).filter(([id])=>!$('Strict').checked||!extra(id)))
+ let env,loc=preset(),download=[],custom=false
+ function stationPanel(pool,z,k,y,s){
+ const season=+$('Season').value,fields=env[season].map(a=>new Map(a.map(r=>[r[0],r[1]])))
+ const records=[...loc].map(([id,[x,y]])=>{
+ const key=grid(x,y),a=stat(pool.filter(r=>r.s===id&&r.z===z&&r.q===season).map(r=>r[k]))
+ const [t,sal,sp]=fields.map(m=>m.get(key)??null)
+ const [u,v]=vectors[season].get(key)||[null,null]
+ return {id,x,y,a,t,sal,sp,u,v,key,source:custom?'匯入':extra(id)?'201804':'202007'}
+ })
+ const X=x=>48+(x-119)*110,Y=y=>45+(26-y)*120
+ const land='121.55,25.3 121.98,25.02 121.81,24.85 121.84,24.58 121.62,24 121.4,23.2 121.15,22.75 120.89,22.34 120.84,21.9 120.73,21.94 120.62,22.32 120.29,22.59 120.05,23.12 120.15,23.65 120.42,24.22 120.75,24.65 121.02,25.05 121.4,25.19'
+ let svg='<svg viewBox="0 0 538 646" style="display:block;width:100%;background:#081f35;border-radius:14px" fill="#bed7e7" font-size="13" text-anchor="middle">'
+ for(let i=0;i<=4;i++)svg+=`<path d="M${X(119+i)} 20V606 M24 ${Y(26-i)}H516" stroke="#193b51"/><text x="${X(119+i)}" y="627">${119+i}°E</text><text x="18" y="${Y(26-i)+4}">${26-i}°N</text>`
+ svg+=`<polygon points="${land.split(' ').map(p=>{const [x,y]=p.split(',');return X(+x)+','+Y(+y)}).join(' ')}" fill="#30536a" stroke="#7ca5b5"/><text x="260" y="313" font-size="18">臺灣</text>`
+ if($('Flow').checked)for(const [key,[u,v]] of vectors[season]){
+ const [x,y]=key.split('|').map(i=>i/4),l=32*Math.hypot(u,v),h=Math.min(4,l*.5)
+ if(x<118.75||x>123.25||y<21.5||y>26||!l)continue
+ svg+=`<path transform="translate(${X(x)} ${Y(y)}) rotate(${Math.atan2(u,v)*180/Math.PI})" d="M0 ${l/2}V${-l/2}m${-h*.45} ${h}l${h*.45} ${-h} ${h*.45} ${h}" stroke="#bdeaff" stroke-width=".95" fill="none" opacity=".8"/>`
+ }
+ const colors=['#387bc6','#22bacc','#38d48d','#ffda62','#ff8047','#f1517a']
+ for(const r of records){
+ const {id,x,y,a}=r,c=a.n?colors[[.05,.1,.2,.5,1,Infinity].findIndex(v=>a.v<v)]:'#314152'
+ svg+=`<g data-st="${id}" tabindex="0" role="button" aria-label="第 ${id} 站" style="cursor:pointer" transform="translate(${X(x)} ${Y(y)})"><title>St.${id} · ${x}°E ${y}°N · ${k} ${fmt(a.v)}</title><circle r="12" fill="${c}" stroke="${id===s?'#fff799':'white'}" stroke-width="${id===s?3:1.2}" stroke-dasharray="${r.source==='201804'?'3 3':'none'}"/><text fill="${a.n&&c!==colors[0]?'#061c2c':'white'}" y="4.5" font-weight="bold">${id}</text></g>`
+ }
+ $('Geo').innerHTML=svg+'<path d="M375 578h32m-4 -1.8l4 1.8 -4 1.8" stroke="white" fill="none"/><text x="440" y="582">1 m/s</text></svg>'
+ $('Key').innerHTML=colors.map((c,i)=>`<span style="display:inline-block;border-top:5px solid ${c};padding:4px 7px">${['&lt;0.05','0.05–0.1','0.1–0.2','0.2–0.5','0.5–1','≥1'][i]}</span>`).join('')+'　灰色為缺測'
+ const hits=records.filter(r=>r.a.n)
+ const rho=f=>{
+ const a=hits.filter(r=>r[f]!=null),n=a.length
+ const rank=arr=>arr.map(v=>arr.filter(t=>t<v).length+(arr.filter(t=>t===v).length-n)/2)
+ const x=rank(a.map(r=>r.a.v)),b=rank(a.map(r=>r[f])),dot=(p,q)=>p.reduce((v,t,i)=>v+t*q[i],0),den=Math.sqrt(dot(x,x)*dot(b,b))
+ return `${n>=3&&den?(dot(x,b)/den).toFixed(2):'—'}（${n} 站）`
+ }
+ const pick=records.find(r=>r.id===s)
+ $('Read').innerHTML=`<b>${y||'歷年'} · ${seasons[season]} 月 · ${z} m · ${k}</b><p>${hits.length} / ${records.length} 站有有效樣本。點選站號可連動下方圖表。</p>`+(pick?`<h3>第 ${s} 站</h3>${pick.x}°E　${pick.y}°N · ${pick.source}<p>${k} 中位數 ${fmt(pick.a.v)}（${pick.a.n} 筆）</p>水溫 ${fmt(pick.t)} °C　鹽度 ${fmt(pick.sal)} PSU<p>流速 ${fmt(pick.sp)} m/s　流向 ${pick.sp?Math.round((Math.atan2(pick.u,pick.v)*180/Math.PI+360)%360)%360+'°':'—'}</p>`:s?'此站不在目前的座標表。':'')+`<h3>跨站 Spearman ρ</h3><p>水溫　${rho('t')}</p><p>鹽度　${rho('sal')}</p><p>流速　${rho('sp')}</p><small>依當季各站中位數與最近 0.25° 格點逐項配對。CTD 5 dbar、ADCP 30 m 為多年季均，箭長與流速成正比。所有站均納入地圖與相關計算，單站選擇只用於查值和下方圖表。未校正空間自相關，僅供探索。</small>`
+ $('Pairs').onclick=()=>C.download('TaiCOFI-stations.csv',C.toCSV(['Station','lon','lat','position_source','year','season','depth_m',k,'n','grid_lon','grid_lat','T_5dbar','S_5dbar','speed_30m','u_30m','v_30m'],records.map(r=>[r.id,r.x,r.y,r.source,y||'all',seasons[season],z,r.a.v??'',r.a.n,...r.key.split('|').map(v=>v/4),r.t??'',r.sal??'',r.sp??'',r.u??'',r.v??''])),'text/csv')
+}
  const label=a=>a.n?`${fmt(a.v)} (${a.n})`:'—'
  const tooltip=a=>a.n?`中位數 ${fmt(a.v)}<br>Q1–Q3　${fmt(a.l)} – ${fmt(a.h)}<br>有效 ${a.n} 筆`:'無有效值'
  function render(){
  const y=+$('Year').value,s=+$('Station').value,z=+$('Depth').value,k=$('Var').value
- const valid=data.filter(r=>(!s||r.s===s)&&Number.isFinite(r[k])&&r[k]>=0)
+ const valid=data.filter(r=>loc.has(r.s)&&(!s||r.s===s)&&Number.isFinite(r[k])&&r[k]>=0)
  const pool=valid.filter(r=>!y||r.y===y),layer=pool.filter(r=>r.z===z)
  const calc=arr=>stat(arr.map(r=>r[k]))
  const total=calc(layer)
@@ -317,11 +359,12 @@ async function chlorophyll(){
  depths.forEach((d,i)=>months.forEach((m,j)=>{const a=calc(pool.filter(r=>r.z===d&&r.m===m));if(a.n)heat.push([j,i,a.v,a.n])}))
  C.chart('chHeat').setOption({...base,grid:{left:10,right:14,top:12,bottom:65,containLabel:true},xAxis:{...axis,type:'category',data:months,axisLabel:{...axis.axisLabel,interval:0}},yAxis:{...axis,type:'category',inverse:true,data:depths.map(d=>d+' m')},visualMap:{dimension:2,min:0,max:stat(heat.map(a=>a[2])).top||1,orient:'horizontal',bottom:0,left:'center',itemWidth:12,itemHeight:150,inRange:{color:['#173761','#137ead','#24b894','#d8ed76','#ffac51']}},tooltip:{...base.tooltip,formatter:({data:a})=>`${a[0]+1} 月 · ${depths[a[1]]} m<br>${k} ${fmt(a[2])} · ${a[3]} 筆`},series:[{type:'heatmap',data:heat}]},true)
  if(!env)return
+ stationPanel(data.filter(r=>(!y||r.y===y)&&Number.isFinite(r[k])&&r[k]>=0),z,k,y,s)
  $('Source').textContent=loc?'站位模式 · 各季限有有效樣本且提供座標的站號，同格只計一次。':'區域背景 · 附檔無座標。右三欄涵蓋 117–125°E、19–27°N，僅按季節並列，不代表採樣站現場環境。'
  const head=['季節',`${k} (${z} m)`,'水溫 °C','鹽度 PSU','流速 m/s']
  download=[['季節','年份','站號','範圍',...head.slice(1).flatMap(h=>[h,h+' n'])]]
  const summary=seasons.map((name,i)=>{
- const a=layer.filter(r=>r.q===i&&(!loc||loc.has(r.s))),ids=new Set(a.map(r=>loc?.get(r.s)))
+ const a=layer.filter(r=>r.q===i&&(!loc||loc.has(r.s))),ids=new Set(a.map(r=>grid(...loc.get(r.s))))
  const out=[calc(a),...env[i].map(arr=>stat(arr.filter(r=>!loc||ids.has(r[0])).map(r=>r[1])))]
  download.push([name,y||'全部',s||'全部',loc?'站位':'區域',...out.flatMap(t=>[t.v??'',t.n])])
  return out
@@ -332,10 +375,16 @@ async function chlorophyll(){
  }
  chlorophyll.draw=render
  for(const id of ['Year','Depth','Station','Var'])$(id).onchange=render
+ $('Season').onchange=$('Flow').onchange=render
+ $('Strict').onchange=()=>$('Clear').onclick()
+ $('All').onclick=()=>{$('Station').value='0';render()}
+ function choose(e){const a=e.target.closest('[data-st]');if(a){$('Station').value=a.dataset.st;render()}}
+ $('Geo').onclick=choose
+ $('Geo').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(e)}}
  $('Map').onclick=()=>App.go('atlas')
  $('Save').disabled=true
  $('Save').onclick=()=>C.download('chlorophyll-season.csv',C.toCSV(download[0],download.slice(1)),'text/csv')
- $('Clear').onclick=()=>{loc=null;$('Loc').value='';$('Msg').textContent='';render()}
+ $('Clear').onclick=()=>{custom=false;loc=preset();$('Loc').value='';$('Msg').textContent='';render()}
  const grid=(x,y)=>Math.round(x*4)+'|'+Math.round(y*4)
  $('Loc').onchange=async e=>{
  const f=e.target.files[0];if(!f)return
@@ -345,9 +394,9 @@ async function chlorophyll(){
  for(const line of lines){
  const a=line.split(','),[s,x,y]=a.map(Number)
  if(a.length!==3||!Number.isInteger(s)||s<1||s>62||m.has(s)||!(x>=117&&x<=125&&y>=19&&y<=27))throw Error()
- m.set(s,grid(x,y))
+ m.set(s,[x,y])
  }
- loc=m;$('Msg').textContent=`已套用 ${m.size} 站，未提供座標的站號不納入季節統計。上方圖表保留所有符合篩選的站號。`;render()
+ custom=true;$('Strict').checked=false;loc=m;$('Msg').textContent=`已套用 ${m.size} 站，僅統計已提供座標的站號。`;render()
  }catch{$('Msg').textContent='格式、站號或範圍錯誤，維持原設定。'}
  }
  render()
@@ -359,7 +408,7 @@ async function chlorophyll(){
  const flow=key==='uv',t=flow?ad:ct,c=t.cols,a=[]
  for(const i of t.byLevel.get(flow?30:5)||[]){
  const x=c.lon[i],y=c.lat[i],v=flow?Math.hypot(c.u[i],c.v[i]):c[key][i]
- if(x>=117&&x<=125&&y>=19&&y<=27&&Number.isFinite(v))a.push([grid(x,y),v])
+ if(x>=117&&x<=125&&y>=19&&y<=27&&Number.isFinite(v)){a.push([grid(x,y),v]);if(flow)vectors[p-13].set(grid(x,y),[c.u[i],c.v[i]])}
  }
  return a
  })
