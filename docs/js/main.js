@@ -117,17 +117,26 @@ root.innerHTML=`<style>
 #view-atlas [data-i]:hover{stroke:white}
 #view-atlas input{max-width:100%}
 @media(max-width:780px){#view-atlas .layout{grid-template-columns:100%}#view-atlas :is(button,select){padding:7px 9px}}
+#view-atlas #availability{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:6px;margin:10px 0}
+#view-atlas #availability button{text-align:left;padding:9px;font-size:13px}
+#availability b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+#availability i{display:block;height:4px;background:currentColor;border-radius:2px;margin-top:6px}
+#view-atlas button:focus-visible{outline:3px solid #ffce80}
+#view-atlas .row button{min-height:41px}
+#view-atlas #summaryAtlas{display:flex;flex-wrap:wrap;gap:8px 22px;color:#a9c9da;padding:8px 0}
+#summaryAtlas b{color:#61ead1;font-size:16px}
 </style>
-<div class="row"><strong style="margin-right:auto">臺灣周邊海域 <span style="color:var(--sea)">流場與水文</span></strong><div class="row" id="variables"></div></div>
-<div class="row"><select aria-label="時間分組" id="group"><option>全年與四季</option><option>月別推估</option></select><div class="row" id="periods"></div><button id="playAtlas">▶ 播放</button><select style="margin-left:auto" aria-label="深度或壓力" id="layerAtlas"></select></div>
+<div class="row"><strong style="margin-right:auto">臺灣周邊海域 · 0.25° <span style="color:var(--sea)">流場與水文</span></strong><div class="row" id="variables"></div></div>
+<div class="row"><small>117–125°E · 18–27°N</small><button id="nearest">定位最近格點</button><select id="area" aria-label="海域定位"><option value="122,25.5">北部海域</option><option value="119.5,23.5">澎湖周邊</option><option value="120,22">西南海域</option><option value="122,24">花東外海</option><option value="121.5,20">巴士海峽</option></select><span id="nearMsg" role="status"></span></div>
+<div class="row"><select aria-label="時間分組" id="group"><option>全年、四季與季風</option><option>月別推估</option></select><div class="row" id="periods"></div><button id="playAtlas">▶ 播放</button><select style="margin-left:auto" aria-label="深度或壓力" id="layerAtlas"></select></div><div id="availability"></div><small id="coverageNote"></small><div id="summaryAtlas"></div>
 <div id="scopeAtlas" style="color:#ffd48a"></div>
 <div class="layout"><div class="panel" style="background:#061829"><div class="row" style="justify-content:space-between"><b id="captionAtlas"></b><small id="countAtlas"></small></div><div id="ocean"></div><div id="keyAtlas"></div></div>
 <div class="panel"><small>選取網格　/　點選地圖查看剖面</small><div id="detailAtlas" aria-live="polite"></div><div class="row"><button id="csvAtlas">匯出圖層 CSV</button><button id="fullAtlas">進階分布圖 ↗</button></div>
 <details><summary>匯入 ADCP 月均資料與計算說明</summary>
 <p>每月、每格、每深度一筆。CSV 首列為 lon,lat,month,z,u,v（東經、北緯、1–12 月、m、東向及北向 m/s），僅在本機讀取。請使用已品管的月平均分量。</p><input type="file" accept=".csv" id="fileAtlas"><div id="statusAtlas"></div>
 <p>推估以 1、4、7、10 月代表冬、春、夏、秋，按月線性內插同格同層的 u、v，再合成流速與流向。缺任一必要分量即留白。無法解析季內變動或潮流。</p></details></div></div>`
-const $=id=>root.querySelector('#'+id), vars=['ADCP 流場','CTD 水溫','鹽度','密度 σt'], keys=['uv','t','s','sig'], units=['m/s','°C','PSU','kg/m³'], seasons=['全年','冬季','春季','夏季','秋季'], months=Array.from({length:12},(_,i)=>`${i+1} 月`)
-let k=0,g=0,p=1,z=30,point=[122,24],timer,rev=0,local=[],rows=[],current
+const $=id=>root.querySelector('#'+id), vars=['ADCP 流場','CTD 水溫','鹽度','密度 σt'], keys=['uv','t','s','sig'], units=['m/s','°C','PSU','kg/m³'], seasons=['全年','冬季','春季','夏季','秋季','東北季風','西南季風'], months=Array.from({length:12},(_,i)=>`${i+1} 月`)
+let k=0,g=0,p=0,z=30,point=[122,24],timer,rev=0,local=[],rows=[],current
 function buttons(id,arr,index,cb){
  $(id).innerHTML=arr.map((s,i)=>`<button class="${index===i?'on':''}" aria-pressed="${index===i}">${s}</button>`).join('')
  Array.from($(id).children).forEach((b,i)=>b.onclick=()=>{stop();cb(i);draw()})
@@ -135,7 +144,7 @@ function buttons(id,arr,index,cb){
 function stop(){clearInterval(timer);timer=null;$('playAtlas').textContent='▶ 播放'}
 $('playAtlas').onclick=()=>{if(timer)return stop()
  $('playAtlas').textContent='Ⅱ 暫停'
- timer=setInterval(()=>{if(!root.classList.contains('active'))return stop();p=g?(p+1)%12:p%4+1;draw()},1800)}
+ timer=setInterval(()=>{if(!root.classList.contains('active'))return stop();p=g?(p+1)%12:p>=5?11-p:p%4+1;draw()},1800)}
 $('group').onchange=e=>{stop();if(g===2||e.target.selectedIndex===2){first=true;z=e.target.selectedIndex===2?local[0].d:30}g=e.target.selectedIndex;p=g?0:1;draw()}
 $('layerAtlas').onchange=e=>{stop();z=+e.target.value;draw()}
 $('fullAtlas').onclick=()=>App.go('map')
@@ -154,11 +163,38 @@ $('fileAtlas').onchange=async e=>{
  }catch{$('statusAtlas').textContent='格式錯誤或網格重複，未更新。'}
 }
 const bearing=r=>r.val? (Math.atan2(r.u,r.v)*180/Math.PI+360)%360:null
-const X=x=>44+(x-117)*64,Y=y=>30+(27-y)*70
+const X=x=>44+(x-117)*64,Y=y=>30+(27-y)*560/9
+const inside=(x,y)=>x>=117&&x<=125&&y>=18&&y<=27
+function locate(){
+ if(!rows.length||$('csvAtlas').disabled)return
+ stop()
+ const [x,y]=$('area').value.split(',').map(Number),dist=r=>Math.hypot((r.x-x)*Math.cos(y*Math.PI/180),r.y-y)
+ const r=rows.reduce((a,b)=>dist(a)<dist(b)?a:b)
+ point=[r.x,r.y];detail()
+ $('nearMsg').textContent='距參考點約 '+Math.round(111*dist(r))+' km · '+r.x+'°E '+r.y+'°N'
+}
+$('nearest').onclick=$('area').onchange=locate
+async function coverage(ds,token){
+ const box=$('availability'),note=$('coverageNote')
+ box.innerHTML='';note.textContent=''
+ if(g)return
+ $('periods').hidden=true
+ try{
+ const tiles=await Promise.all([0,13,14,15,16,17,18].map(id=>Core.loadTile(ds,id)))
+ if(token!==rev)return
+ const sets=tiles.map(t=>new Set((t.byLevel.get(z)||[]).filter(i=>inside(t.cols.lon[i],t.cols.lat[i])).map(i=>t.cols.lon[i]+','+t.cols.lat[i])))
+ const max=Math.max(1,...sets.map(s=>s.size))
+ buttons('availability',seasons.map((name,i)=>name+'<b>'+sets[i].size+' 格</b><i style="width:'+100*sets[i].size/max+'%"></i>'),p,i=>p=i)
+ $('periods').style.display='none'
+ note.textContent='本層各時段有效格數 · 四季共同覆蓋 '+[...sets[1]].filter(x=>sets.slice(2,5).every(s=>s.has(x))).length+' 格 · 點選切換時段'
+ }catch{if(token===rev){$('periods').hidden=false;note.textContent='部分時段無法讀取，格數暫不可用。'}}
+}
 function drawMap(){
  const unit=units[k],label=(g?months:seasons)[p]+(g===1?' · 季均推估':g===2?' · 匯入':'')
  $('captionAtlas').textContent=`${label}　${vars[k]}　${z} ${k?'dbar':'m'}`
  $('countAtlas').textContent=`${rows.length} 格`
+ $('summaryAtlas').innerHTML=valsSummary()
+ function valsSummary(){const v=rows.map(r=>r.val).sort((a,b)=>a-b),n=v.length;return n?['最低','中位數','最高'].map((s,i)=>'<span>'+s+' <b>'+[v[0],(v[Math.floor((n-1)/2)]+v[Math.floor(n/2)])/2,v[n-1]][i].toFixed(3)+'</b> '+unit+'</span>').join(''):''}
  const vals=rows.map(r=>r.val).sort((a,b)=>a-b)
  const lo=k?Math.floor(vals[0]*10)/10:0,hi=k?Math.max(lo+.1,Math.ceil(vals.at(-1)*10)/10):1.5
  const palette=['#226eae','#22bdd3','#65e4b4','#ffcf62','#ff7353']
@@ -168,14 +204,14 @@ function drawMap(){
  return palette[Math.min(4,Math.floor(t*5))]
  }
  let svg='<svg viewBox="0 0 580 622" role="img" aria-label="臺灣周邊網格分布，北方朝上"><g fill="#9db9ce" font-size="12" text-anchor="middle">'
- for(let i=0;i<=8;i++){
- let x=X(117+i),y=Y(27-i)
- svg+=`<path stroke="#15364c" d="M${x} 30v560 M44 ${y}h512"/><text x="${x}" y="610">${117+i}°E</text><text x="21" y="${y+4}">${27-i}°N</text>`
+ for(let i=0;i<=9;i++){
+ let x=X(117+Math.min(i,8)),y=Y(27-i)
+ svg+=`<path stroke="#15364c" d="M${x} 30v560 M44 ${y}h512"/><text x="${x}" y="610">${i<9?(117+i)+"°E":""}</text><text x="21" y="${y+4}">${27-i}°N</text>`
  }
  svg+='</g>'
  rows.forEach((r,i)=>{
  const c=color((r.val-lo)/(hi-lo)),l=32*r.val,h=Math.min(3.7,l*0.5)
- svg+=`<g data-i="${i}" transform="translate(${X(r.x)} ${Y(r.y)})"><rect x="-8" y="-8.75" width="16" height="17.5" fill="${c}" opacity="${k?1:.17}"/>`
+ svg+=`<g data-i="${i}" transform="translate(${X(r.x)} ${Y(r.y)})"><rect x="-8" y="-7.78" width="16" height="15.56" fill="${c}" opacity="${k?1:.17}"/>`
  if(!k)svg+=r.val?`<path transform="rotate(${bearing(r)})" stroke="${c}" pointer-events="none" stroke-width="0.75" stroke-linecap="round" fill="none" d="M0 ${l/2}V${-l/2}m${-h*.45} ${h}l${h*.45} ${-h} ${h*.45} ${h}"/>`:`<circle r="1.5" fill="${c}"/>`
  svg+='</g>'
  })
@@ -188,7 +224,7 @@ function drawMap(){
  $('csvAtlas').onclick=()=>Core.download(`${vars[k]}_${label}_${z}.csv`,Core.toCSV(['period','lon','lat',k?'dbar':'m',keys[k]+'_'+unit,...(k?[]:['u_m/s','v_m/s','toward_deg'])],rows.map(r=>[label,r.x,r.y,z,r.val,...(k?[]:[r.u,r.v,bearing(r)??''])])),'text/csv')
  detail()
 }
-$('ocean').onclick=e=>{const a=e.target.closest('[data-i]');if(a){const r=rows[a.dataset.i];point=[r.x,r.y];detail()}}
+$('ocean').onclick=e=>{const a=e.target.closest('[data-i]');if(a){const r=rows[a.dataset.i];$('nearMsg').textContent='';point=[r.x,r.y];detail()}}
 function detail(){
  const el=$('detailAtlas')
  if(!rows.length){el.textContent='—';return}
@@ -208,12 +244,13 @@ function detail(){
 let first=true
 async function draw(){
  const token=++rev,ds=k?'ctd':'adcp'
- buttons('variables',vars,k,i=>{if(!!k!==!!i){z=i?0:30;g=0;p=1;first=true}k=i})
+ buttons('variables',vars,k,i=>{if(!!k!==!!i){z=i?0:30;g=0;p=0;first=true}k=i})
  $('group').hidden=!!k;$('group').selectedIndex=g
  buttons('periods',g?months:seasons,p,i=>p=i)
+ $('periods').hidden=false;$('periods').style.display='flex';$('nearMsg').textContent='';$('summaryAtlas').innerHTML='';$('availability').innerHTML='';$('coverageNote').textContent=''
  const levels=g===2?[...new Set(local.map(a=>a.d))].sort((a,b)=>a-b):Core.S.manifest.datasets[ds].levels
  $('layerAtlas').innerHTML=levels.map(d=>`<option value="${d}" ${z===d?'selected':''}>${d} ${k?'dbar':'m'}</option>`).join('')
- $('scopeAtlas').textContent=g===1?'月別推估｜以四季平均流速分量內插，非逐月觀測。':g===2?'使用本機匯入月均值，未經平台品管。':'ODB 多年平均 · '+(p?['','12–2 月','3–5 月','6–8 月','9–11 月'][p]:'全年')+' · 非即時海況'
+ $('scopeAtlas').textContent=g===1?'月別推估｜以四季平均流速分量內插，非逐月觀測。':g===2?'使用本機匯入月均值，未經平台品管。':'ODB 多年平均 · '+(p?['','12–2 月','3–5 月','6–8 月','9–11 月','東北季風 10–3 月','西南季風 4–9 月'][p]:'全年')+' · 非即時海況'
  for(const id of ['captionAtlas','countAtlas','keyAtlas','detailAtlas'])$(id).textContent=''
  $('csvAtlas').disabled=true;$('ocean').textContent='讀取網格中…'
  try{
@@ -228,7 +265,7 @@ async function draw(){
  all=[]
  for(let i=0;i<a.rows;i++){
  const x=c.lon[i],y=c.lat[i],d=zz[i]
- if(x<117||x>125||y<19||y>27)continue
+ if(!inside(x,y))continue
  const j=b&&idx.get([x,y,d].join())
  if(b&&j===undefined)continue
  const mix=f=>w?c[f][i]*(1-w)+b.cols[f][j]*w:c[f][i]
@@ -236,10 +273,10 @@ async function draw(){
  if(Number.isFinite(val))all.push({x,y,d,u,v,val})
  }
  }
- rows=all.filter(a=>a.d===z&&a.x>=117&&a.x<=125&&a.y>=19&&a.y<=27)
+ rows=all.filter(a=>a.d===z&&inside(a.x,a.y))
  current={initial:first,profile:r=>all.filter(a=>a.x===r.x&&a.y===r.y)}
  if(rows.length)first=false
- drawMap()
+ drawMap();coverage(ds,token)
  }catch(e){if(token===rev){stop();$('ocean').textContent='圖層載入失敗，請重新選擇時段。';console.error(e)}}
 }
 draw()
