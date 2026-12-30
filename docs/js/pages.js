@@ -25,7 +25,7 @@
           <div class="kpi"><div class="lab">SADCP 流速觀測</div><div class="val">${m.adcp_rows.toLocaleString()}<small>筆</small></div>
             <div class="note">${m.adcp_profiles.toLocaleString()} 條剖面・10–500 m</div></div>
           <div class="kpi"><div class="lab">空間解析度</div><div class="val">0.25<small>°</small></div>
-            <div class="note">109.25–135°E　10–32°N</div></div>
+            <div class="note">109.25–156.25°E　5–32°N</div></div>
           <div class="kpi"><div class="lab">時段分層</div><div class="val">7<small>類</small></div>
             <div class="note">全年・四季・雙季風期</div></div>
         </div>
@@ -141,7 +141,7 @@
 
       <div class="card"><h3>預先產製的下載檔</h3>
         <table class="tbl"><thead><tr><th>檔案</th><th style="text-align:left">說明</th><th>格式</th></tr></thead><tbody>
-          <tr><td style="text-align:left"><a href="data/download/ctd_derived_indices.csv" download>ctd_derived_indices.csv</a></td>
+          <tr><td style="text-align:left"><a href="data/download/ctd_derived_indices.csv?v=20261217" download>ctd_derived_indices.csv</a></td>
             <td style="text-align:left">每格點每時段的水文衍生指標（混合層、溫躍層、D20、熱含量、水團核等 17 項）</td><td>CSV</td></tr>
           <tr><td style="text-align:left"><a href="data/download/adcp_derived_indices.csv" download>adcp_derived_indices.csv</a></td>
             <td style="text-align:left">每格點每時段的流場衍生指標（分層平均流、EKE、恆定度、垂直剪切等 10 項）</td><td>CSV</td></tr>
@@ -262,8 +262,8 @@ console.log(col("t").slice(0, 5));   // 前 5 筆水溫</code></pre>
     ];
     document.getElementById('view-doc').innerHTML = `
       <div class="card"><h3>資料來源與結構</h3>
-        <p class="small">${m.source}。空間解析度 ${m.grid}，範圍 109.25–135°E、10–32°N。
-        CTD 檔提供各標準壓力層的水溫、鹽度、σt 密度之平均值與標準差；SADCP 檔提供 10–500 m 每 10 m 一層的 u、v 分量平均值與標準差、合成流速與流向。
+        <p class="small">${m.source}。空間解析度 ${m.grid}，CTD 範圍 109.25–156.25°E、5–31.75°N，ADCP 109.25–135°E、10–32°N。
+        CTD 採用 2026/12/17 版，東北季風 10–4 月、西南季風 5–9 月。data_no 表示該格、壓力層與時段的總筆數，個別變數有效筆數可能不同。CTD 檔提供各標準壓力層的水溫、鹽度、σt 密度之平均值與標準差；SADCP 檔提供 10–500 m 每 10 m 一層的 u、v 分量平均值與標準差、合成流速與流向。
         資料為<b>氣候平均場</b>（多航次合成），並非單一時間的即時觀測，不含年際變化資訊。</p>
         <h4 style="margin-top:12px">時段代碼</h4>
         <div class="scrollx"><table class="tbl"><thead><tr><th>代碼</th><th style="text-align:left">時段</th><th style="text-align:left">說明</th><th>CTD 筆數</th><th>SADCP 筆數</th></tr></thead><tbody>

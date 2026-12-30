@@ -246,7 +246,7 @@ function drawMap(){
  if(rows.length)satelliteBackdrop($('ocean'),[117,18,125,27],[44,30,512,560],1024,1152)
  $('keyAtlas').innerHTML=rows.length?(k?`<div style="height:9px;background:linear-gradient(90deg,${Core.RAMPS[['','thermal','haline','dense'][k]]})"></div>${lo.toFixed(1)} <span style="float:right">${hi.toFixed(1)} ${unit}</span>　${unit} · 各圖自動色階`:`<div class="row">${palette.map((c,i)=>`<span style="border-top:5px solid ${c};flex:1">${['0','0.3','0.6','0.9','≥1.2'][i]}</span>`).join('')} m/s</div><svg viewBox="0 0 580 32" aria-label="流速參考箭頭"><g fill="#d9f4ff" font-size="15">${[0.5,1,1.5].map((s,i)=>`<g transform="translate(${32+180*i} 16)"><path d="M0 0h${32*s}m-3.7 -1.65l3.7 1.65 -3.7 1.65" stroke="${color(s/hi)}" stroke-width=".75" fill="none"/><text x="58" y="5">${s.toFixed(1)} m/s</text></g>`).join("")}</g></svg>箭長與流速成正比，箭頭指向水流去向，圓點代表靜流。` )+'<br><small>無色塊或箭頭處請依有效格數判讀</small>':''
  $('csvAtlas').disabled=!rows.length
- $('csvAtlas').onclick=()=>Core.download(`${vars[k]}_${label}_${z}.csv`,Core.toCSV(['period','lon','lat',k?'dbar':'m',keys[k]+'_'+unit,...(k?[]:['u_m/s','v_m/s','toward_deg'])],rows.map(r=>[label,r.x,r.y,z,r.val,...(k?[]:[r.u,r.v,bearing(r)??''])])),'text/csv')
+ $('csvAtlas').onclick=()=>Core.download(`${vars[k]}_${label}_${z}.csv`,Core.toCSV(['period','lon','lat',k?'dbar':'m',keys[k]+'_'+unit,...(k?['data_no'] :['u_m/s','v_m/s','toward_deg'])],rows.map(r=>[label,r.x,r.y,z,r.val,...(k?[r.n]:[r.u,r.v,bearing(r)??''])])),'text/csv')
  detail()
 }
 $('ocean').onclick=e=>{const a=e.target.closest('[data-i]');if(a){const r=rows[a.dataset.i];$('nearMsg').textContent='';point=[r.x,r.y];detail()}}
@@ -260,7 +260,7 @@ function detail(){
  el.innerHTML=`<b>${point[0]}°E　${point[1]}°N</b><br>`
  if(!r){el.innerHTML+='本格缺值，請另選網格。';return}
  let dir=bearing(r)
- el.innerHTML+=`<strong>${r.val.toFixed(3)} ${units[k]}</strong> `+(k?'':dir===null?'靜流':`<strong style="color:var(--sea)">${Math.round(dir)%360}° ${['北','東北','東','東南','南','西南','西','西北'][Math.round(dir/45)%8]}</strong>`)+(!k?`<br><small>東向 ${r.u.toFixed(3)}　北向 ${r.v.toFixed(3)} m/s<br>真北 0°，順時針計算</small>`:'')
+ el.innerHTML+=`<strong>${r.val.toFixed(3)} ${units[k]}</strong> `+(k?`<br>觀測總筆數 ${r.n} 筆（各變數有效筆數可能不同）`:dir===null?'靜流':`<strong style="color:var(--sea)">${Math.round(dir)%360}° ${['北','東北','東','東南','南','西南','西','西北'][Math.round(dir/45)%8]}</strong>`)+(!k?`<br><small>東向 ${r.u.toFixed(3)}　北向 ${r.v.toFixed(3)} m/s<br>真北 0°，順時針計算</small>`:'')
  const prof=current.profile(r).sort((a,b)=>a.d-b.d)
  const min=Math.min(...prof.map(a=>a.val)),max=Math.max(...prof.map(a=>a.val)),deep=Math.max(1,...prof.map(a=>a.d))
  const px=a=>52+220*(a.val-min)/(max-min||1),py=a=>35+177*a.d/deep
@@ -269,13 +269,13 @@ function detail(){
 let first=true
 async function draw(){
  const token=++rev,ds=k?'ctd':'adcp'
- buttons('variables',vars,k,i=>{if(!!k!==!!i){z=i?0:30;g=0;p=0;first=true}k=i})
+ buttons('variables',vars,k,i=>{if(!!k!==!!i){z=i?10:30;g=0;p=0;first=true}k=i})
  $('group').hidden=!!k;$('group').selectedIndex=g
  buttons('periods',g?months:seasons,p,i=>p=i)
  $('periods').hidden=false;$('periods').style.display='flex';$('nearMsg').textContent='';$('summaryAtlas').innerHTML='';$('availability').innerHTML='';$('coverageNote').textContent=''
  const levels=g===2?[...new Set(local.map(a=>a.d))].sort((a,b)=>a-b):Core.S.manifest.datasets[ds].levels
  $('layerAtlas').innerHTML=levels.map(d=>`<option value="${d}" ${z===d?'selected':''}>${d} ${k?'dbar':'m'}</option>`).join('')
- $('scopeAtlas').textContent=g===1?'月別推估｜以四季平均流速分量內插，非逐月觀測。':g===2?'使用本機匯入月均值，未經平台品管。':'ODB 多年平均 · '+(p?['','12–2 月','3–5 月','6–8 月','9–11 月','東北季風 10–3 月','西南季風 4–9 月'][p]:'全年')+' · 非即時海況'
+ $('scopeAtlas').textContent=g===1?'月別推估｜以四季平均流速分量內插，非逐月觀測。':g===2?'使用本機匯入月均值，未經平台品管。':(k?'ODB CTD 2026/12/17 版 · 多年平均 · ':'ODB 多年平均 · ')+(p?['','12–2 月','3–5 月','6–8 月','9–11 月',k?'東北季風 10–4 月':'東北季風 10–3 月',k?'西南季風 5–9 月':'西南季風 4–9 月'][p]:'全年')+' · 非即時海況'
  for(const id of ['captionAtlas','countAtlas','keyAtlas','detailAtlas'])$(id).textContent=''
  $('csvAtlas').disabled=true;$('ocean').textContent='讀取網格中…'
  try{
@@ -295,7 +295,7 @@ async function draw(){
  if(b&&j===undefined)continue
  const mix=f=>w?c[f][i]*(1-w)+b.cols[f][j]*w:c[f][i]
  const u=k?0:mix('u'),v=k?0:mix('v'),val=k?mix(keys[k]):Math.hypot(u,v)
- if(Number.isFinite(val))all.push({x,y,d,u,v,val})
+ if(Number.isFinite(val))all.push({x,y,d,u,v,val,n:k?c.data_no[i]:null})
  }
  }
  rows=all.filter(a=>a.d===z&&inside(a.x,a.y))

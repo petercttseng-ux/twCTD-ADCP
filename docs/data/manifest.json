@@ -1,5 +1,5 @@
 {
- "generated": "2026-09-09T04:58:14Z",
+ "generated": "2026-12-30T14:12:39Z",
  "na": -32768,
  "periods": [
   {
@@ -40,14 +40,14 @@
   {
    "id": 17,
    "code": "NEM",
-   "zh": "東北季風期 (10–3月)",
+   "zh": "東北季風期",
    "en": "NE monsoon",
    "group": "monsoon"
   },
   {
    "id": 18,
    "code": "SWM",
-   "zh": "西南季風期 (4–9月)",
+   "zh": "西南季風期",
    "en": "SW monsoon",
    "group": "monsoon"
   }
@@ -117,6 +117,13 @@
      "offset": 0,
      "unit": "kg/m³",
      "zh": "σt 標準差"
+    },
+    {
+     "name": "data_no",
+     "scale": 1,
+     "offset": 0,
+     "unit": "筆",
+     "zh": "觀測總筆數"
     }
    ],
    "zcol": "p",
@@ -255,50 +262,55 @@
      "name": "sig_sd",
      "unit": "kg/m³",
      "zh": "σt 標準差"
+    },
+    {
+     "name": "data_no",
+     "unit": "筆",
+     "zh": "觀測總筆數"
     }
    ],
    "files": {
     "0": {
      "file": "data/ctd/p0.bin",
-     "rows": 29690,
-     "bytes": 534420
+     "rows": 30461,
+     "bytes": 609220
     },
     "13": {
      "file": "data/ctd/p13.bin",
-     "rows": 6586,
-     "bytes": 118548
+     "rows": 6671,
+     "bytes": 133420
     },
     "14": {
      "file": "data/ctd/p14.bin",
-     "rows": 18347,
-     "bytes": 330246
+     "rows": 18835,
+     "bytes": 376700
     },
     "15": {
      "file": "data/ctd/p15.bin",
-     "rows": 15868,
-     "bytes": 285624
+     "rows": 16668,
+     "bytes": 333360
     },
     "16": {
      "file": "data/ctd/p16.bin",
-     "rows": 14854,
-     "bytes": 267372
+     "rows": 15155,
+     "bytes": 303100
     },
     "17": {
      "file": "data/ctd/p17.bin",
-     "rows": 18861,
-     "bytes": 339498
+     "rows": 19345,
+     "bytes": 386900
     },
     "18": {
      "file": "data/ctd/p18.bin",
-     "rows": 23713,
-     "bytes": 426834
+     "rows": 24391,
+     "bytes": 487820
     }
    },
-   "rows": 127919,
+   "rows": 131526,
    "bbox": [
-    111.0,
-    10.0,
-    135.0,
+    109.25,
+    5.0,
+    156.25,
     31.75
    ]
   },

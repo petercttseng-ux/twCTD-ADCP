@@ -20,8 +20,8 @@ PERIODS = {
     14: {"code": "MAM", "zh": "春季 (3–5月)", "en": "Spring", "group": "season"},
     15: {"code": "JJA", "zh": "夏季 (6–8月)", "en": "Summer", "group": "season"},
     16: {"code": "SON", "zh": "秋季 (9–11月)", "en": "Autumn", "group": "season"},
-    17: {"code": "NEM", "zh": "東北季風期 (10–3月)", "en": "NE monsoon", "group": "monsoon"},
-    18: {"code": "SWM", "zh": "西南季風期 (4–9月)", "en": "SW monsoon", "group": "monsoon"},
+    17: {"code": "NEM", "zh": "東北季風期", "en": "NE monsoon", "group": "monsoon"},
+    18: {"code": "SWM", "zh": "西南季風期", "en": "SW monsoon", "group": "monsoon"},
 }
 PERIOD_ORDER = [0, 13, 14, 15, 16, 17, 18]
 
@@ -30,7 +30,7 @@ CTD_COLS = {
     "temp_avg(deg.c)": "t", "temp_std(deg.c)": "t_sd",
     "sal_avg(psu)": "s", "sal_std(psu)": "s_sd",
     "sigma-t_avg(kg/m3)": "sig", "sigma-t_std(kg/m3)": "sig_sd",
-    "time_period": "period",
+    "time_period": "period", "data_no": "data_no",
 }
 ADCP_COLS = {
     "longitude(deg.)": "lon", "latitude(deg.)": "lat", "depth(m)": "z",

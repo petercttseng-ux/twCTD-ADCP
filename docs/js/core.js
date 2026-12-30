@@ -21,7 +21,7 @@
   }
 
   async function getJSON(path) {
-    const r = await fetch(BASE + path);
+    const r = await fetch(BASE + path+'?v=ctd20261217');
     if (!r.ok) throw new Error(path + ' 載入失敗 (' + r.status + ')');
     return r.json();
   }
@@ -37,10 +37,11 @@
     if (!fmeta) throw new Error('無此時段資料');
     busy(true);
     try {
-      const r = await fetch(BASE + fmeta.file);
+      const r = await fetch(BASE + fmeta.file+'?v=ctd20261217');
       if (!r.ok) throw new Error(fmeta.file + ' 載入失敗');
       const raw = new Int16Array(await r.arrayBuffer());
       const rows = fmeta.rows;
+      if(raw.byteLength!==fmeta.bytes || raw.length!==rows*meta.columns.length) throw Error('資料版本不符，請重新整理');
       const cols = {};
       meta.columns.forEach((c, i) => {
         const q = raw.subarray(i * rows, (i + 1) * rows);
