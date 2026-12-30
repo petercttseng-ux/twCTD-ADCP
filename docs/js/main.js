@@ -99,6 +99,30 @@
   document.addEventListener('DOMContentLoaded', boot);
 })(window);
 
+
+// Request geographic pixels in the same coordinate system as the SVG axes.
+function satelliteBackdrop(host,box,frame,width,height){
+ const svg=host.querySelector('svg')
+ if(!svg)return
+ const ns='http://www.w3.org/2000/svg'
+ const im=document.createElementNS(ns,'image')
+ const [x,y,w,h]=frame
+ for(const [key,value] of Object.entries({x,y,width:w,height:h,preserveAspectRatio:'none','pointer-events':'none',opacity:.86}))im.setAttribute(key,value)
+ const note=document.createElement('small')
+ note.style.cssText='display:block;color:#bfd7e6;padding:4px 0'
+ host.append(note)
+ note.textContent='衛星底圖載入中…'
+ const sources=[
+ ['Esri World Imagery · TerraColor / Earthstar Geographics','https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox='+box+'&bboxSR=4326&imageSR=4326&size='+width+','+height+'&format=jpg&f=image'],
+ ['NASA GIBS · Blue Marble','https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=BlueMarble_ShadedRelief_Bathymetry&STYLES=&SRS=EPSG:4326&BBOX='+box+'&WIDTH='+width+'&HEIGHT='+height+'&FORMAT=image/jpeg']
+ ]
+ let i=0
+ im.addEventListener('load',()=>{note.textContent='衛星底圖 © '+sources[i][0]+' · 非即時影像'})
+ im.addEventListener('error',()=>{if(++i<sources.length)im.setAttribute('href',sources[i][1]);else{im.remove();note.textContent='衛星影像暫時無法載入，僅顯示資料圖層。'}})
+ svg.prepend(im)
+ im.setAttribute('href',sources[0][1])
+}
+
 function atlas(){
 const root=document.getElementById('view-atlas')
 if(root.children.length)return
@@ -206,20 +230,21 @@ function drawMap(){
  let svg='<svg viewBox="0 0 580 622" role="img" aria-label="臺灣周邊網格分布，北方朝上"><g fill="#9db9ce" font-size="12" text-anchor="middle">'
  for(let i=0;i<=9;i++){
  let x=X(117+Math.min(i,8)),y=Y(27-i)
- svg+=`<path stroke="#15364c" d="M${x} 30v560 M44 ${y}h512"/><text x="${x}" y="610">${i<9?(117+i)+"°E":""}</text><text x="21" y="${y+4}">${27-i}°N</text>`
+ svg+=`<path stroke="#b4d4ed" stroke-opacity=".16" d="M${x} 30v560 M44 ${y}h512"/><text x="${x}" y="610">${i<9?(117+i)+"°E":""}</text><text x="21" y="${y+4}">${27-i}°N</text>`
  }
  svg+='</g>'
  rows.forEach((r,i)=>{
  const c=color((r.val-lo)/(hi-lo)),l=32*r.val,h=Math.min(3.7,l*0.5)
- svg+=`<g data-i="${i}" transform="translate(${X(r.x)} ${Y(r.y)})"><rect x="-8" y="-7.78" width="16" height="15.56" fill="${c}" opacity="${k?1:.17}"/>`
+ svg+=`<g data-i="${i}" transform="translate(${X(r.x)} ${Y(r.y)})"><rect x="-8" y="-7.78" width="16" height="15.56" fill="${c}" opacity="${k?.84:.22}"/>`
  if(!k)svg+=r.val?`<path transform="rotate(${bearing(r)})" stroke="${c}" pointer-events="none" stroke-width="0.75" stroke-linecap="round" fill="none" d="M0 ${l/2}V${-l/2}m${-h*.45} ${h}l${h*.45} ${-h} ${h*.45} ${h}"/>`:`<circle r="1.5" fill="${c}"/>`
  svg+='</g>'
  })
- const land='121.55,25.3 121.98,25.02 121.81,24.85 121.84,24.58 121.62,24 121.4,23.2 121.15,22.75 120.89,22.34 120.84,21.9 120.73,21.94 120.62,22.32 120.29,22.59 120.05,23.12 120.15,23.65 120.42,24.22 120.75,24.65 121.02,25.05 121.4,25.19'
- const path=s=>s.split(' ').map(pair=>{let [x,y]=pair.split(',');return X(+x)+','+Y(+y)}).join(' ')
- svg+=`<g pointer-events="none" fill="#3a5566" stroke="#7898a8"><polygon points="${path(land)}"/><polygon points="${path('117,27 120.4,27 119.7,26.4 119.6,25.7 118.9,25.2 118.6,24.9 118.1,24.5 117,23.6')}"/><circle cx="${X(119.55)}" cy="${Y(23.55)}" r="5"/><text x="${X(120.98)}" y="${Y(23.93)}" text-anchor="middle" fill="white" stroke="none" font-size="15">臺灣</text></g><circle id="pinAtlas" r="11" fill="none" stroke="white" stroke-width="2" pointer-events="none"/></svg>`
+
+
+ svg+=`<text x="${X(120.98)}" y="${Y(23.93)}" text-anchor="middle" fill="white" stroke="#061829" stroke-width="3" paint-order="stroke" font-size="15" pointer-events="none">臺灣</text><circle id="pinAtlas" r="11" fill="none" stroke="white" stroke-width="2" pointer-events="none"/></svg>`
  $('ocean').innerHTML=rows.length?svg:'此時段及深度無有效網格，請切換圖層。'
- $('keyAtlas').innerHTML=rows.length?(k?`<div style="height:9px;background:linear-gradient(90deg,${Core.RAMPS[['','thermal','haline','dense'][k]]})"></div>${lo.toFixed(1)} <span style="float:right">${hi.toFixed(1)} ${unit}</span>　${unit} · 各圖自動色階`:`<div class="row">${palette.map((c,i)=>`<span style="border-top:5px solid ${c};flex:1">${['0','0.3','0.6','0.9','≥1.2'][i]}</span>`).join('')} m/s</div><svg viewBox="0 0 580 32" aria-label="流速參考箭頭"><g fill="#d9f4ff" font-size="15">${[0.5,1,1.5].map((s,i)=>`<g transform="translate(${32+180*i} 16)"><path d="M0 0h${32*s}m-3.7 -1.65l3.7 1.65 -3.7 1.65" stroke="${color(s/hi)}" stroke-width=".75" fill="none"/><text x="58" y="5">${s.toFixed(1)} m/s</text></g>`).join("")}</g></svg>箭長與流速成正比，箭頭指向水流去向，圓點代表靜流。` )+'<br><small>空白處無資料 · 海岸線為示意</small>':''
+ if(rows.length)satelliteBackdrop($('ocean'),[117,18,125,27],[44,30,512,560],1024,1152)
+ $('keyAtlas').innerHTML=rows.length?(k?`<div style="height:9px;background:linear-gradient(90deg,${Core.RAMPS[['','thermal','haline','dense'][k]]})"></div>${lo.toFixed(1)} <span style="float:right">${hi.toFixed(1)} ${unit}</span>　${unit} · 各圖自動色階`:`<div class="row">${palette.map((c,i)=>`<span style="border-top:5px solid ${c};flex:1">${['0','0.3','0.6','0.9','≥1.2'][i]}</span>`).join('')} m/s</div><svg viewBox="0 0 580 32" aria-label="流速參考箭頭"><g fill="#d9f4ff" font-size="15">${[0.5,1,1.5].map((s,i)=>`<g transform="translate(${32+180*i} 16)"><path d="M0 0h${32*s}m-3.7 -1.65l3.7 1.65 -3.7 1.65" stroke="${color(s/hi)}" stroke-width=".75" fill="none"/><text x="58" y="5">${s.toFixed(1)} m/s</text></g>`).join("")}</g></svg>箭長與流速成正比，箭頭指向水流去向，圓點代表靜流。` )+'<br><small>無色塊或箭頭處請依有效格數判讀</small>':''
  $('csvAtlas').disabled=!rows.length
  $('csvAtlas').onclick=()=>Core.download(`${vars[k]}_${label}_${z}.csv`,Core.toCSV(['period','lon','lat',k?'dbar':'m',keys[k]+'_'+unit,...(k?[]:['u_m/s','v_m/s','toward_deg'])],rows.map(r=>[label,r.x,r.y,z,r.val,...(k?[]:[r.u,r.v,bearing(r)??''])])),'text/csv')
  detail()
@@ -309,7 +334,7 @@ async function chlorophyll(){
  <div class="card" style="margin-top:14px"><h3>TaiCOFI 測站分布與海流</h3>
 <div class="chControls"><select id="chSeason" aria-label="地圖季節"><option value="0">冬季</option><option value="1">春季</option><option value="2">夏季</option><option value="3">秋季</option></select><label><input id="chFlow" type="checkbox" checked> 疊加海流</label><label><input id="chStrict" type="checkbox"> 僅用 2020 報告站位</label><button id="chAll">全部站號</button><button id="chPairs">匯出站位與配對資料</button></div>
 <div class="chFlex"><div style="min-width:0"><div id="chGeo"></div><div id="chKey"></div></div><div id="chRead">正在配對四季網格…</div></div>
-<small>站位來源為水試所《2020 年臺灣周邊海域漁場環境監測航次報告》表 1（第 12 頁）。第 58–61 站原表空白，以<a href="https://fisheryprogress.org/system/files/action_proof_files/Cruise%20Report%20of%20TaiCOFI%20Surveys%20in%202018.pdf" target="_blank" rel="noopener">2018 年 4 月航次</a>座標補充（虛線圈）。跨年按同站號套用參考位置，非各航次實測位置。海岸線為示意，地圖僅呈現臺灣附近站位。</small></div>
+<small>站位來源為水試所《2020 年臺灣周邊海域漁場環境監測航次報告》表 1（第 12 頁）。第 58–61 站原表空白，以<a href="https://fisheryprogress.org/system/files/action_proof_files/Cruise%20Report%20of%20TaiCOFI%20Surveys%20in%202018.pdf" target="_blank" rel="noopener">2018 年 4 月航次</a>座標補充（虛線圈）。跨年按同站號套用參考位置，非各航次實測位置。地圖僅呈現臺灣附近站位。</small></div>
 <div class="chFlex"><div class="card"><h3>月別分布</h3><small>柱高為中位數，點選可查樣本數及四分位數</small><div class="chPlot" id="chMonth"></div></div>
  <div class="card"><h3>歷年變化</h3><small>依站號、深度統計所有年份，缺測年留白</small><div class="chPlot" id="chTrend"></div></div></div>
  <div class="card"><h3>月份 × 採樣深度</h3><small>顯示所選年份及站號的六個主要深度。色階上限取有效格中位數的第 95 百分位，較高值同色，空白為無有效資料。</small><div class="chPlot" id="chHeat"></div></div>
@@ -354,10 +379,10 @@ async function chlorophyll(){
  return {id,x,y,a,t,sal,sp,u,v,key,source:custom&&preview===null?'匯入':extra(id)?'201804':'202007'}
  })
  const X=x=>48+(x-119)*110,Y=y=>45+(26-y)*120
- const land='121.55,25.3 121.98,25.02 121.81,24.85 121.84,24.58 121.62,24 121.4,23.2 121.15,22.75 120.89,22.34 120.84,21.9 120.73,21.94 120.62,22.32 120.29,22.59 120.05,23.12 120.15,23.65 120.42,24.22 120.75,24.65 121.02,25.05 121.4,25.19'
+
  let svg='<svg viewBox="0 -14 538 660" style="display:block;width:100%;background:#081f35;border-radius:14px" fill="#bed7e7" font-size="13" text-anchor="middle">'
- for(let i=0;i<=4;i++)svg+=`<path d="M${X(119+i)} 20V606 M24 ${Y(26-i)}H516" stroke="#193b51"/><text x="${X(119+i)}" y="627">${119+i}°E</text><text x="18" y="${Y(26-i)+4}">${26-i}°N</text>`
- svg+=`<polygon points="${land.split(' ').map(p=>{const [x,y]=p.split(',');return X(+x)+','+Y(+y)}).join(' ')}" fill="#30536a" stroke="#7ca5b5"/><text x="260" y="313" font-size="18">臺灣</text>`
+ for(let i=0;i<=4;i++)svg+=`<path d="M${X(119+i)} 20V606 M24 ${Y(26-i)}H516" stroke="#b4d4ed" stroke-opacity=".16"/><text x="${X(119+i)}" y="627">${119+i}°E</text><text x="18" y="${Y(26-i)+4}">${26-i}°N</text>`
+ svg+=`<text x="260" y="313" font-size="18" stroke="#061829" stroke-width="3" paint-order="stroke" fill="white">臺灣</text>`
  if(preview===null&&$('Flow').checked)for(const [key,[u,v]] of vectors[season]){
  const [x,y]=key.split('|').map(i=>i/4),l=32*Math.hypot(u,v),h=Math.min(4,l*.5)
  if(x<118.75||x>123.25||y<21.5||y>26||!l)continue
@@ -377,6 +402,7 @@ async function chlorophyll(){
  }
  if(preview!==null)return svg.replace('<svg viewBox','<svg width="538" height="660" viewBox').replace('display:block;width:100%;','').replaceAll('tabindex="0" role="button"','').replaceAll('cursor:pointer','cursor:default')+'</svg>'
  $('Geo').innerHTML=svg+'<path d="M375 578h32m-4 -1.8l4 1.8 -4 1.8" stroke="white" fill="none"/><text x="440" y="582">1 m/s</text></svg>'
+ satelliteBackdrop($('Geo'),[118.75,21.5,123.25,26.25],[20.5,15,495,570],900,950)
  $('Key').innerHTML=`<svg viewBox="0 0 538 99" style="display:block;width:100%;background:#081f35;border-radius:10px;margin:6px 0" text-anchor="middle" fill="white" font-size="14">${levels.map((v,i)=>`<circle cx="${38+i*77}" cy="36" r="${radius(v)}" fill="${pigment(v)}" stroke="white"/><text x="${38+i*77}" y="88">${v===2?'≥2':v}</text>`).join('')}</svg><b>${k} 濃度中位數</b> · 圓圈越大，濃度越高。各季共用分段線性半徑尺度，2 以上以最大圓顯示。<br>`+colors.map((c,i)=>`<span style="display:inline-block;border-top:5px solid ${c};padding:4px 7px">${['&lt;0.05','0.05–0.1','0.1–0.2','0.2–0.5','0.5–1','≥1'][i]}</span>`).join('')+'　灰色空心圈為缺測'
  const hits=records.filter(r=>r.a.n)
  const rho=f=>{
