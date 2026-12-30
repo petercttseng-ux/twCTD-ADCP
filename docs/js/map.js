@@ -22,6 +22,7 @@
 
   /* --------- 自繪格網圖層 --------- */
   const BASEMAPS = [
+    { zh: '衛星影像', urls: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attr: 'Esri World Imagery © Esri, Earthstar Geographics, TerraColor, GIS User Community' },
     { zh: 'Esri 海洋底圖', urls: [
       'https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}',
       'https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{z}/{y}/{x}'],
